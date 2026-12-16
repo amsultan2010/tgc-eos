@@ -147,12 +147,16 @@ html[data-tgc][data-tgc-shell] [class*='Header__container___']:has(> [class*='He
 html[data-tgc][data-tgc-shell] [class*='CourseDetails__sideBar'],
 html[data-tgc][data-tgc-shell] [data-test-id$='sideNavigation-container'],
 html[data-tgc][data-tgc-shell] div:has(> nav.side-navigation-v2 [data-test-id*='sideNavigation-tier1']),
-html[data-tgc][data-tgc-shell] [class*='TopHeader__headerLeft']:has([data-test-id*='pageHeaderBack']),
+html[data-tgc][data-tgc-shell] header:has([data-test-id*='pageHeaderBack']),
 html[data-tgc][data-tgc-shell] [class*='TopHeader__container']:has([class*='TopHeader__rightContainer']:empty),
 html[data-tgc][data-tgc-shell] [class*='TopHeader__titleWrapper'] {
   display: none !important;
 }
 html[data-tgc][data-tgc-shell] [class*='CourseDetails__content'] { margin-left: 0 !important; width: 100% !important; left: 0 !important; }
+html[data-tgc][data-tgc-shell] [class*='CourseDetails__nonDemoContent'] { padding-left: 0 !important; }
+html[data-tgc][data-tgc-shell] [data-test-id='myCalendar-header-back-button'],
+html[data-tgc][data-tgc-shell] [class*='MyCalendar__container'] [class*='Header__details'],
+html[data-tgc][data-tgc-shell][data-tgc-page='course'] [class*='Header__titleWrapper'] { display: none !important; }
 html[data-tgc][data-tgc-shell] [class*='CourseDetails__container'] { padding-left: 0 !important; }
 
 /* Hidden-but-alive Toddle home: we read it and forward clicks to it */
@@ -457,7 +461,7 @@ html[data-tgc][data-tgc-theme='dark'] .tgc-row-ic { color: color-mix(in srgb, va
   flex: none;
   padding: 16px 96px 8px 16px;
   box-sizing: border-box;
-  background: var(--c) var(--img) right center / cover no-repeat;
+  background: linear-gradient(90deg, var(--c) 30%, color-mix(in srgb, var(--c) 55%, transparent) 62%, transparent 85%), var(--c) var(--img) right center / cover no-repeat;
   color: #fff;
   cursor: pointer;
 }
@@ -576,15 +580,19 @@ html[data-tgc][data-tgc-page='course'] #tgc-sub .tgc-banner { width: calc(100% -
 .tgc-field { position: relative; display: block; width: 335px; max-width: 100%; }
 .tgc-field-label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background: var(--g-surface); color: var(--g-text-2); font-size: 12px; line-height: 16px; }
 .tgc-field select {
-  width: 100%;
-  height: 56px;
-  padding: 0 40px 0 16px;
-  border: 1px solid var(--g-line);
-  border-radius: 4px;
-  background: var(--g-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23444746' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") right 12px center / 24px no-repeat;
-  color: var(--g-text);
-  font-size: 16px;
-  appearance: none;
+  width: 100% !important;
+  height: 56px !important;
+  margin: 0 !important;
+  padding: 0 40px 0 16px !important;
+  border: 1px solid var(--g-line) !important;
+  border-radius: 4px !important;
+  background: var(--g-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23444746' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") right 12px center / 24px no-repeat !important;
+  color: var(--g-text) !important;
+  font-size: 16px !important;
+  line-height: 54px !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  box-shadow: none !important;
   cursor: pointer;
 }
 .tgc-field select:hover { border-color: var(--g-text); }
@@ -639,7 +647,26 @@ html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__innerContainer'],
 html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__scrollContainer'],
 html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__feedCardCon'] { background: transparent !important; width: 100% !important; max-width: none !important; }
 
-/* Group headers ("Overdue", "Pending", topics) like Classroom topic titles */
+/* Group headers ("Overdue", "Pending") styled as Classroom topic titles */
+html[data-tgc] [class*='FeedContainer__feedGroupDateText'],
+html[data-tgc] [class*='FeedList__heading'] {
+  margin: 16px 0 0 !important;
+  padding: 16px 8px 12px !important;
+  font-size: 22px !important;
+  line-height: 28px !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: var(--g-text) !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--g-line) !important;
+}
+html[data-tgc][data-tgc-shell] [class*='Todos__innerFeedContainer'],
+html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__feedCardCon'] { max-width: 1000px !important; margin: 0 auto !important; padding: 0 24px !important; box-sizing: border-box; }
+html[data-tgc] [class*='StudentAssignmentFeedItem__statusWrapper'] { border-left: 0 !important; min-width: 0 !important; }
+html[data-tgc] [class*='StudentAssignmentFeedItem__date'],
+html[data-tgc] [class*='StudentAssignmentFeedItem__textSecondary'] { font-size: 12px !important; line-height: 16px !important; color: var(--g-text-2) !important; text-align: right; }
+html[data-tgc] [class*='StudentAssignmentFeedItem__dotContainer'] { color: var(--g-text-2) !important; }
 html[data-tgc] [class*='FeedContainer__feedGroupWrapper'] > :first-child:not([class*='feedGroupCon']),
 html[data-tgc] [class*='FeedList__groupHeader'],
 html[data-tgc] [class*='FeedContainer__groupHeader'] {

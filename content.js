@@ -104,6 +104,7 @@
   function load() {
     if (!ext) {
       data = { ...data, ...JSON.parse(localStorage.getItem('tgc-data') || '{}') };
+      settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tgc-settings') || '{}') };
       return applySettings();
     }
     ext.storage.sync.get('tgc', (r) => {
@@ -183,18 +184,18 @@
         const sub = txt($('[class*="ClassCardV2__subText"]', c));
         const id = c.dataset.tgcCourseId || data.ids[sub] || data.ids[name] || '';
         if (id) data.ids[sub || name] = id;
-        return { name, sub, id };
+        const ini = txt($('[class*="AvatarClass"] span, [class*="ProfileImageAvatar"] span', c)).slice(0, 2);
+        return { name, sub, id, ini };
       });
     }
     const items = $$('[class*="ConsolidatedDeadlinesWidget__item"]');
     if (items.length) {
       data.deadlines = items.map((el, i) => {
-        const lines = el.innerText.split('\n').map((l) => l.trim()).filter(Boolean);
-        const meta = lines.find((l) => /due|•/i.test(l)) || '';
-        const title = lines.find((l) => l !== meta && l.length > 3) || lines[1] || '';
+        const title = txt($('[class*="ConsolidatedDeadlinesWidget__heading"]', el));
+        const meta = txt($('[class*="FeedItem__subHeader"]', el));
         const [cls, ...rest] = meta.split('•').map((p) => p.trim());
         const dueText = rest.join(' ') || meta;
-        return { i, title, cls: rest.length ? cls : '', dueText, due: parseDue(dueText), kind: (lines[0] || '').slice(0, 3) };
+        return { i, title, cls: rest.length ? cls : '', dueText, due: parseDue(dueText) };
       });
     }
     const links = $$('[class*="ButtonCard__container"]').map((el) => txt($('[class*="ButtonCard__label___"]', el))).filter(Boolean);
@@ -259,7 +260,7 @@
     const classes = data.classes
       .map((c, i) => {
         const t = theme(c.name);
-        const av = `<span class="tgc-di-av" style="--c:${t.color}">${esc(initial(c.name))}</span>`;
+        const av = `<span class="tgc-di-av" style="--c:${t.color}">${esc(c.ini || initial(c.name))}</span>`;
         const subl = c.sub ? `<small>${esc(c.sub)}</small>` : '';
         return drawerItem(`class:${i}`, av, c.name, R.page === 'course' && c.id === R.courseId, subl);
       })
@@ -272,7 +273,7 @@
         return drawerItem(act, ic(icon), l, act === 'announcements' && R.page === 'announcements');
       })
       .join('');
-    $('#tgc-drawer').innerHTML = `
+    $('#tgc-drawer', shell).innerHTML = `
       <div class="tgc-dsec">
         ${drawerItem('home', ic('home'), 'Home', R.page === 'home')}
         ${drawerItem('calendar', ic('calendar'), 'Calendar', R.page === 'calendar')}
@@ -342,7 +343,7 @@
     const key = JSON.stringify(items.map((t) => [t.key, t.label, t.active]));
     if (key === tabsKey) return;
     tabsKey = key;
-    $('#tgc-tabs').innerHTML = items.length
+    $('#tgc-tabs', shell).innerHTML = items.length
       ? `<div class="tgc-tablist" role="tablist">${items
           .map((t, i) => `<button role="tab" class="tgc-tab${t.active ? ' is-active' : ''}" aria-selected="${t.active}" data-act="tab:${i}">${esc(t.label)}</button>`)
           .join('')}</div>
@@ -432,7 +433,7 @@
             <a href="#" class="tgc-card-title" data-act="card:${i}">${esc(c.name)}</a>
             ${c.sub ? `<div class="tgc-card-sub">${esc(c.sub)}</div>` : ''}
           </div>
-          <div class="tgc-card-av" data-act="card:${i}">${esc(initial(c.name))}</div>
+          <div class="tgc-card-av" data-act="card:${i}">${esc(c.ini || initial(c.name))}</div>
           <div class="tgc-card-body">
             ${items.map((d) => `<a href="#" class="tgc-card-due" data-act="due:${d.i}"><small>${esc(dueLabel(d.due))}</small><span>${esc(d.title)}</span></a>`).join('')}
           </div>
@@ -443,7 +444,7 @@
         </li>`;
       })
       .join('');
-    $('#tgc-home').innerHTML = `
+    $('#tgc-home', shell).innerHTML = `
       <div class="tgc-home-inner">
         ${due}
         <section class="tgc-classes">
@@ -462,7 +463,7 @@
 
   /* ---------- account menu ---------- */
   function renderMenu() {
-    const m = $('#tgc-menu');
+    const m = $('#tgc-menu', shell);
     m.classList.toggle('is-open', ui.menuOpen);
     if (!ui.menuOpen) return;
     m.innerHTML = `
