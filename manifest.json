@@ -3,6 +3,7 @@
   "name": "TGC by EagleOS",
   "short_name": "TGC",
   "version": "3.0.0",
+  "minimum_chrome_version": "111",
   "description": "Reskins Toddle to look and feel like Google Classroom. Light, dark and auto themes, accent colors and layout options.",
   "icons": {
     "16": "icons/icon16.png",

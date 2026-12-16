@@ -142,8 +142,14 @@
 
   function go(path) {
     if (location.pathname === path) return;
+    const title = document.title;
+    const from = R.page;
     history.pushState(history.state, '', path);
     dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    // If Toddle's router ignored the synthetic popstate, fall back to a normal page load.
+    setTimeout(() => {
+      if (location.pathname === path && document.title === title && readRoute().page !== from) location.assign(path);
+    }, 1800);
   }
 
   // Run an action that needs an element only Toddle's home renders (cards, menus, quick links).
