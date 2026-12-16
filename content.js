@@ -367,10 +367,16 @@
       subTiers = tiers('assignments');
       key += JSON.stringify(subTiers.map((t) => [t.key, t.count, t.active]));
       if (subTiers.length) {
+        const cur = subTiers.find((t) => t.active) || subTiers[0];
+        const lab = (t) => `${esc(t.label)}${t.count ? ` (${esc(t.count)})` : ''}`;
+        key += ui.cwOpen;
         html = `<div class="tgc-cw-bar">
-          <label class="tgc-field"><span class="tgc-field-label">Status filter</span>
-            <select data-act="cwfilter">${subTiers.map((t, i) => `<option value="${i}"${t.active ? ' selected' : ''}>${esc(t.label)}${t.count ? ` (${esc(t.count)})` : ''}</option>`).join('')}</select>
-          </label>
+          <div class="tgc-field${ui.cwOpen ? ' is-open' : ''}"><span class="tgc-field-label">Status filter</span>
+            <button class="tgc-field-btn" data-act="cwopen" aria-haspopup="listbox" aria-expanded="${!!ui.cwOpen}">${lab(cur)}</button>
+            <div class="tgc-field-menu" role="listbox"${ui.cwOpen ? '' : ' hidden'}>${subTiers
+              .map((t, i) => `<button role="option" aria-selected="${t.active}" data-act="cwpick:${i}">${lab(t)}</button>`)
+              .join('')}</div>
+          </div>
           <button class="tgc-btn-outline" data-act="todo">${ic('work')}<span>View your work</span></button>
         </div>`;
       }
@@ -559,14 +565,20 @@
     }
     act(a);
   });
-  sub.addEventListener('change', (e) => {
-    if (e.target.dataset.act === 'cwfilter') subTiers[+e.target.value]?.el.click();
-  });
   sub.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-act="todo"]');
-    if (el) go(`${R.base}/todos`);
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const [a, arg] = el.dataset.act.split(':');
+    if (a === 'todo') go(`${R.base}/todos`);
+    if (a === 'cwpick') subTiers[+arg]?.el.click();
+    ui.cwOpen = a === 'cwopen' ? !ui.cwOpen : false;
+    renderSub();
   });
   document.addEventListener('click', (e) => {
+    if (ui.cwOpen && !e.target.closest('.tgc-field')) {
+      ui.cwOpen = false;
+      renderSub();
+    }
     if (ui.menuOpen && !e.target.closest('#tgc-menu, [data-act="avatar"]')) {
       ui.menuOpen = false;
       renderMenu();
