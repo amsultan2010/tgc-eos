@@ -1,1400 +1,702 @@
+// TGC by EagleOS: renders a Google Classroom shell (top bar, drawer, home, tabs)
+// and drives Toddle underneath it. Toddle stays fully functional; we only proxy clicks.
 (() => {
-  if (window.__EAGLEOS_LOADED__) return;
-  window.__EAGLEOS_LOADED__ = true;
+  if (window.__tgcLoaded) return;
+  window.__tgcLoaded = true;
 
-  const SYNC_ENABLED_KEY = 'eagleosEnabled';
-  const ASSIGNMENTS_KEY = 'eagleosAssignments';
-  const ASSESSMENTS_KEY = 'eagleosCalendarAssessments';
-  const GCAL_CLASSES_KEY = 'eagleosCalendarClasses';
-  const PS_SCHEDULE_KEY = 'eagleosSchedule';
+  const DEFAULTS = { enabled: true, theme: 'auto', accent: '#0b57d0', cards: 'color', density: 'comfortable' };
+  const ext = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id ? chrome : null;
+  const asset = (p) => (ext ? ext.runtime.getURL(p) : `${window.__TGC_BASE__ || ''}${p}`);
+  const root = document.documentElement;
+  const darkMq = matchMedia('(prefers-color-scheme: dark)');
 
-  const NAVBAR_ID = 'eagleos-navbar';
-  const CLASS_TABS_ID = 'eagleos-class-tabs';
-  const COURSE_ASSIGNMENTS_ID = 'eagleos-course-assignments';
-  const OVERLAY_ID = 'eagleos-view-overlay';
-  const TOAST_ID = 'eagleos-toast';
+  let settings = { ...DEFAULTS };
+  let data = { classes: [], deadlines: [], links: [], user: null, ids: {}, landing: 'circulars' };
+  let R = { page: 'none' };
+  let ui = { drawer: localStorage.getItem('tgc-drawer') || (innerWidth < 1100 ? 'mini' : 'full'), enrolledOpen: true, dueOpen: false, menuOpen: false };
 
-  const ACCENTS = ['#1e8e3e', '#1967d2', '#007b83', '#e37400', '#7b1fa2', '#d93025'];
-  const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const SCHEDULE_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-
-  const EXCLUDE_ASSESSMENT_RE =
-    /\b(class\s*meeting|google\s*meet|advisory|lunch|winter\s*break|offices\s*closed|no\s*school|holiday|30\s*min\s*with|booking|office\s*hours)\b/i;
-
-  let isEnabled = true;
-  let activeOverlayView = null; // null | 'assignments' | 'calendar' | 'timetable'
-  let activeClassSubtab = 'course-plan'; // 'stream' | 'course-plan'
-  let calendarDisplayMode = 'month'; // 'month' | 'list'
-  let calendarMonthDate = new Date();
-  let assignmentSearch = '';
-  let assignmentClassFilter = 'ALL';
-  let assignmentStatusFilter = 'ALL';
-  let courseAssignmentsCollapsed = false;
-  let autoClickedAllOnPath = '';
-
-  let observer = null;
-  let enhanceTimer = null;
-  let enhanceRaf = null;
-  let toastTimer = null;
-
-  let cachedData = {
-    assignments: [],
-    assessments: [],
-    assessmentsSyncedAt: 0,
-    psSchedule: null,
-    gcalClasses: null
+  /* ---------- tiny helpers ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const node = (html) => {
+    const t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
   };
+  const waitFor = (fn, ms = 8000) =>
+    new Promise((res) => {
+      const t0 = Date.now();
+      (function tick() {
+        const v = fn();
+        if (v || Date.now() - t0 > ms) return res(v);
+        setTimeout(tick, 120);
+      })();
+    });
 
-  const ICONS = {
-    classes:
-      '<svg class="eagleos-nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>',
-    assignments:
-      '<svg class="eagleos-nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>',
-    calendar:
-      '<svg class="eagleos-nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>',
-    timetable:
-      '<svg class="eagleos-nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>',
-    taskBadge:
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>'
+  /* Material Symbols (outlined) paths, Apache 2.0 */
+  const I = {
+    menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+    home: 'M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z',
+    calendar: 'M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z',
+    school: 'M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z',
+    todo: 'M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H4V5h16v14zM19.41 10.42l-1.42-1.42-3.17 3.17-1.41-1.42L12 12.17 14.82 15zM5 7h5v2H5zm0 4h5v2H5zm0 4h5v2H5z',
+    campaign: 'M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm5.03 1.71L11 9.53v4.94l-1.97-1.18-.48-.29H4v-2h4.55l.48-.29zM15.5 12c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z',
+    settings: 'M19.43 12.98c.04-.32.07-.64.07-.98 0-.34-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.09-.16-.26-.25-.44-.25-.06 0-.12.01-.17.03l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.06-.02-.12-.03-.18-.03-.17 0-.34.09-.43.25l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98 0 .33.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.09.16.26.25.44.25.06 0 .12-.01.17-.03l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.06.02.12.03.18.03.17 0 .34-.09.43-.25l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zm-1.98-1.71c.04.31.05.52.05.73 0 .21-.02.43-.05.73l-.14 1.13.89.7 1.08.84-.7 1.21-1.27-.51-1.04-.42-.9.68c-.43.32-.84.56-1.25.73l-1.06.43-.16 1.13-.2 1.35h-1.4l-.19-1.35-.16-1.13-1.06-.43c-.43-.18-.83-.41-1.23-.71l-.91-.7-1.06.43-1.27.51-.7-1.21 1.08-.84.89-.7-.14-1.13c-.03-.31-.05-.54-.05-.74s.02-.43.05-.73l.14-1.13-.89-.7-1.08-.84.7-1.21 1.27.51 1.04.42.9-.68c.43-.32.84-.56 1.25-.73l1.06-.43.16-1.13.2-1.35h1.39l.19 1.35.16 1.13 1.06.43c.43.18.83.41 1.23.71l.91.7 1.06-.43 1.27-.51.7 1.21-1.07.85-.89.7.14 1.13zM12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
+    chevron: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+    expand: 'M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z',
+    bell: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z',
+    more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+    assignment: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM19 19H5V5h14v14zM7 15h7v2H7zm0-4h10v2H7zm0-4h10v2H7z',
+    work: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM12 6c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3zm6 12H6v-1.4c0-2 4-3.1 6-3.1s6 1.1 6 3.1V18z',
+    folder: 'M9.17 6l2 2H20v10H4V6h5.17M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
+    doc: 'M8 16h8v2H8zm0-4h8v2H8zm6-10H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z',
+    link: 'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+    book: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 4h2v5l-1-.75L9 9V4zm9 16H6V4h1v9l3-2.25L13 13V4h5v16z',
+    logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
+    person: 'M12 6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2m0 10c2.7 0 5.8 1.29 6 2H6c.23-.72 3.31-2 6-2m0-12C9.79 4 8 5.79 8 8s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 10c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    language: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z',
+    palette: 'M12 22C6.49 22 2 17.51 2 12S6.49 2 12 2s10 4.04 10 9c0 3.31-2.69 6-6 6h-1.77c-.28 0-.5.22-.5.5 0 .12.05.23.13.33.41.47.64 1.06.64 1.67A2.5 2.5 0 0 1 12 22zm0-18c-4.41 0-8 3.59-8 8s3.59 8 8 8c.28 0 .5-.22.5-.5a.54.54 0 0 0-.14-.35c-.41-.46-.63-1.05-.63-1.65a2.5 2.5 0 0 1 2.5-2.5H16c2.21 0 4-1.79 4-4 0-3.86-3.59-7-8-7z',
+    fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+    collapse: 'M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z'
   };
+  const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  /* ---------- class themes (banner + color) ---------- */
+  const THEMES = [
+    ['math', '#1967d2', /math|calcul|algebra|geometr|statist/i],
+    ['science', '#0b8043', /bio|chem|physic|scien|environment|\bess\b|sehs|sport/i],
+    ['economics', '#00687c', /econ|business|account|financ|manage/i],
+    ['languages', '#8430ce', /english|french|spanish|arabic|german|chinese|mandarin|\blang|literat|ab initio|writing/i],
+    ['history', '#a52714', /histor|geograph|global|politic|social|\btok\b|knowledge|philosoph|psycholog|islam|quran|relig|ethic/i],
+    ['arts', '#e37400', /\bart|music|theat|drama|film|design|visual|dance|photo/i],
+    ['computing', '#3c4043', /comput|\bit\b|tech|robot|program|coding|digital/i]
+  ];
+  function theme(name) {
+    const t = THEMES.find(([, , re]) => re.test(name)) || ['general', '#1e6e4e'];
+    return { img: asset(`banners/${t[0]}.jpg`), color: t[1] };
+  }
+  const initial = (s) => (s.match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase();
+
+  /* ---------- settings ---------- */
+  function applySettings() {
+    root.toggleAttribute('data-tgc', settings.enabled);
+    root.dataset.tgcTheme = settings.theme === 'auto' ? (darkMq.matches ? 'dark' : 'light') : settings.theme;
+    root.dataset.tgcCards = settings.cards;
+    root.dataset.tgcDensity = settings.density;
+    root.toggleAttribute('data-tgc-accent-default', settings.accent.toLowerCase() === DEFAULTS.accent);
+    root.style.setProperty('--tgc-accent', settings.accent);
+    homeKey = '';
+    sync();
   }
 
-  function hashAccentIndex(name) {
-    let hash = 0;
-    const s = String(name || '');
-    for (let i = 0; i < s.length; i += 1) {
-      hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  const face = document.createElement('style');
+  // Classroom only ever renders Google Sans at 400 and 500 (plus 700 for bold rich text).
+  // Toddle asks for 500/600 in many places, so 451-650 resolves to a pinned Medium instance.
+  const faces = [
+    ['GoogleSans', '100 450', 'normal'], ['GoogleSans-Medium', '451 650', 'normal'], ['GoogleSans', '651 1000', 'normal'],
+    ['GoogleSans-Italic', '100 450', 'italic'], ['GoogleSans-Italic-Medium', '451 650', 'italic'], ['GoogleSans-Italic', '651 1000', 'italic']
+  ];
+  face.textContent = faces
+    .map(([f, w, st]) => `@font-face{font-family:'Google Sans';src:url("${asset(`fonts/${f}.woff2`)}") format('woff2');font-weight:${w};font-style:${st};font-display:swap}`)
+    .join('');
+  root.appendChild(face);
+
+  /* ---------- persistence ---------- */
+  const saveData = () => {
+    if (ext) ext.storage.local.set({ tgcData: data });
+    else localStorage.setItem('tgc-data', JSON.stringify(data));
+  };
+  function load() {
+    if (!ext) {
+      data = { ...data, ...JSON.parse(localStorage.getItem('tgc-data') || '{}') };
+      settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tgc-settings') || '{}') };
+      return applySettings();
     }
-    return hash % ACCENTS.length;
+    ext.storage.sync.get('tgc', (r) => {
+      settings = { ...DEFAULTS, ...(r.tgc || {}) };
+      ext.storage.local.get('tgcData', (d) => {
+        data = { ...data, ...(d.tgcData || {}) };
+        applySettings();
+      });
+    });
+    ext.storage.onChanged.addListener((c, area) => {
+      if (area === 'sync' && c.tgc) {
+        settings = { ...DEFAULTS, ...c.tgc.newValue };
+        applySettings();
+      }
+    });
+  }
+  darkMq.addEventListener('change', applySettings);
+
+  /* ---------- routing ---------- */
+  function readRoute() {
+    const m = location.pathname.match(/^\/platform\/([^/]+)(\/.*)?$/);
+    if (!m) return { page: 'none' };
+    const base = `/platform/${m[1]}`;
+    const rest = m[2] || '/';
+    let cm;
+    if (/^\/courses\/?$/.test(rest)) return { base, page: 'home' };
+    if (/^\/courses\/my-calendar/.test(rest)) return { base, page: 'calendar' };
+    if ((cm = rest.match(/^\/courses\/(\d+)(?:\/([^/?]+))?/))) return { base, page: 'course', courseId: cm[1], tab: cm[2] || '' };
+    if (/^\/todos/.test(rest)) return { base, page: 'todos' };
+    if (/^\/circulars/.test(rest)) return { base, page: 'announcements' };
+    if (/^\/notification-preferences/.test(rest)) return { base, page: 'settings' };
+    if (/^\/student-profile/.test(rest)) return { base, page: 'profile' };
+    return { base, page: 'other' };
   }
 
-  function isElementVisible(el) {
-    if (!el || !el.isConnected) return false;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
+  function go(path) {
+    if (location.pathname === path) return;
+    const title = document.title;
+    const from = R.page;
+    history.pushState(history.state, '', path);
+    dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    // If Toddle's router ignored the synthetic popstate, fall back to a normal page load.
+    setTimeout(() => {
+      if (location.pathname === path && document.title === title && readRoute().page !== from) location.assign(path);
+    }, 1800);
   }
 
-  function isInsideEagleOS(el) {
-    return Boolean(
-      el &&
-        el.closest &&
-        el.closest(`#${NAVBAR_ID}, #${CLASS_TABS_ID}, #${COURSE_ASSIGNMENTS_ID}, #${OVERLAY_ID}, #${TOAST_ID}`)
-    );
-  }
-
-  function getCoursesUrl() {
-    const match = window.location.pathname.match(/^(\/platform\/[^/]+)/);
-    if (match) {
-      return `${window.location.origin}${match[1]}/courses`;
+  // Run an action that needs an element only Toddle's home renders (cards, menus, quick links).
+  async function viaHome(find, then) {
+    let el = find();
+    if (!el) {
+      go(`${R.base}/courses`);
+      el = await waitFor(find);
     }
-    return `${window.location.origin}/`;
-  }
-
-  function isInsideClassPage() {
-    return /\/platform\/[^/]+\/(?:courses|classes)\/[^/]+/i.test(window.location.pathname);
-  }
-
-  function showToast(message) {
-    if (!document.body || !isEnabled) return;
-    let toast = document.getElementById(TOAST_ID);
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = TOAST_ID;
-      toast.setAttribute('role', 'status');
-      toast.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toast);
+    if (el) {
+      el.click();
+      if (then) then();
     }
-    toast.textContent = message;
-    toast.classList.add('is-visible');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.classList.remove('is-visible');
-    }, 3200);
   }
 
-  function parseDueDateMs(dueStr) {
-    if (!dueStr) return Number.POSITIVE_INFINITY;
-    let clean = dueStr
-      .replace(/^due\s*/i, '')
-      .replace(/(\d+)(st|nd|rd|th)\b/gi, '$1')
-      .replace(/,/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (/^today/i.test(clean)) {
-      const d = new Date();
+  /* ---------- scraping Toddle ---------- */
+  function parseDue(s) {
+    let t = s.replace(/^.*?due\s*(on)?\s*/i, '').replace(/(\d+)(st|nd|rd|th)\b/gi, '$1').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+    const d = new Date();
+    const time = t.match(/(\d{1,2}):(\d{2})\s*([ap]m)/i);
+    if (/^today/i.test(t) || /^tomorrow/i.test(t)) {
+      if (/^tomorrow/i.test(t)) d.setDate(d.getDate() + 1);
+      if (time) d.setHours((+time[1] % 12) + (/p/i.test(time[3]) ? 12 : 0), +time[2], 0, 0);
+      else d.setHours(23, 59, 0, 0);
       return d.getTime();
     }
-    if (/^tomorrow/i.test(clean)) {
-      const d = new Date();
-      d.setDate(d.getDate() + 1);
-      return d.getTime();
-    }
-
-    // Normalize "9:45pm" -> "9:45 PM" for Date.parse reliability
-    clean = clean.replace(/(\d{1,2}:\d{2})\s*([ap]m)/i, (_, t, mer) => `${t} ${mer.toUpperCase()}`);
-    const parsed = Date.parse(clean);
-    if (!Number.isNaN(parsed)) return parsed;
-
-    // Try adding current year if year is missing
-    const withYear = Date.parse(`${clean} ${new Date().getFullYear()}`);
-    if (!Number.isNaN(withYear)) return withYear;
-
-    return Number.POSITIVE_INFINITY;
+    t = t.replace(/(\d{1,2}:\d{2})\s*([ap]m)/i, (_, a, b) => `${a} ${b.toUpperCase()}`);
+    let ms = Date.parse(t);
+    if (Number.isNaN(ms)) ms = Date.parse(`${t} ${d.getFullYear()}`);
+    return Number.isNaN(ms) ? null : ms;
   }
 
-  function getCurrentClassTitleFromDom() {
-    const candidates = document.querySelectorAll('h1, h2, [class*="Header__"] span, [class*="Header__"] div');
-    for (const el of candidates) {
-      if (isInsideEagleOS(el) || !isElementVisible(el)) continue;
-      const text = (el.innerText || '').trim();
-      if (
-        text &&
-        text.length >= 3 &&
-        text.length <= 80 &&
-        !/^(home|courses|classes|toddle|stream|course plan|assignments)$/i.test(text)
-      ) {
-        return text;
-      }
-    }
-    return '';
-  }
-
-  function findAssignmentsPanel() {
-    const headings = document.querySelectorAll('h1, h2, h3, h4, div, span');
-    for (const el of headings) {
-      if (isInsideEagleOS(el)) continue;
-      const txt = (el.textContent || '').trim();
-      if (/^Assignments and deadlines$/i.test(txt)) {
-        let container = el.parentElement;
-        for (let i = 0; i < 6 && container && container !== document.body; i += 1) {
-          const cText = container.innerText || '';
-          if (/\bAll\b/.test(cText) && (/\bTo-do\b/i.test(cText) || /\bDue\b/i.test(cText))) {
-            return container;
-          }
-          container = container.parentElement;
-        }
-      }
-    }
-    return null;
-  }
-
-  function ensureAllAssignmentsTabClicked(panel) {
-    if (!panel) return false;
-    if (autoClickedAllOnPath === window.location.pathname) return false;
-
-    const tabs = panel.querySelectorAll('button, [role="tab"], [role="button"], div, span');
-    for (const tab of tabs) {
-      if (!isElementVisible(tab)) continue;
-      const label = (tab.innerText || tab.textContent || '').trim();
-      if (/^All$/i.test(label) && tab.children.length <= 2) {
-        autoClickedAllOnPath = window.location.pathname;
-        tab.click();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function scrapeAssignmentsFromDom() {
-    const scraped = [];
-    const seen = new Set();
-
-    const panel = findAssignmentsPanel();
-    if (panel) {
-      // Find rows that look like assignment cards (contain a bullet "•" or "Due ")
-      const rows = panel.querySelectorAll('a, button, [role="button"], [role="listitem"], div');
-      for (const row of rows) {
-        if (!isElementVisible(row)) continue;
-        const text = (row.innerText || '').trim();
-        if (!text || text.length > 260) continue;
-        const lines = text
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean);
-        if (lines.length < 2 || lines.length > 4) continue;
-
-        // Avoid parent wrappers that contain multiple assignment cards
-        const metaLine = lines.find((l) => /•/.test(l) || /\bDue\b/i.test(l));
-        if (!metaLine) continue;
-        if (lines.filter((l) => /•/.test(l)).length > 1) continue;
-
-        const title = lines[0];
-        if (!title || /^(All|To-do|Done|Scheduled|Overdue|Upcoming)/i.test(title)) continue;
-
-        let className = 'General';
-        let dueText = '';
-        if (metaLine.includes('•')) {
-          const parts = metaLine.split('•').map((p) => p.trim());
-          className = parts[0] || 'General';
-          dueText = parts.slice(1).join(' • ');
-        } else {
-          dueText = metaLine;
-        }
-
-        const anchor = row.closest('a') || row.querySelector('a');
-        const href = anchor ? anchor.getAttribute('href') : '';
-        const resolvedUrl = href ? new URL(href, window.location.href).href : '';
-
-        let status = 'Assigned';
-        const sectionParent = row.closest('[class*="accordion" i], div');
-        const nearbyText = sectionParent ? (sectionParent.innerText || '').slice(0, 80) : '';
-        if (/^Overdue/i.test(nearbyText)) status = 'Overdue';
-        else if (/^Done/i.test(nearbyText)) status = 'Done';
-
-        const dueMs = parseDueDateMs(dueText);
-        const id = `${className.toLowerCase()}::${title.toLowerCase()}`;
-        if (seen.has(id)) continue;
-        seen.add(id);
-
-        scraped.push({
-          id,
-          title,
-          className,
-          dueText: dueText || 'No due date',
-          dueMs,
-          status,
-          url: resolvedUrl
-        });
-      }
-    }
-
-    // Also scrape native class assignments view if inside a class
-    if (isInsideClassPage()) {
-      const currentClass = getCurrentClassTitleFromDom() || 'Current Class';
-      const classLinks = document.querySelectorAll('a[href*="assignment" i], [class*="Assignment" i]');
-      for (const el of classLinks) {
-        if (isInsideEagleOS(el) || !isElementVisible(el)) continue;
-        const text = (el.innerText || '').trim();
-        if (!text || text.length > 220) continue;
-        const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-        if (lines.length === 0) continue;
-        const title = lines[0];
-        if (/^(assignments|to-do|all|done|due)/i.test(title)) continue;
-        const dueLine = lines.find((l) => /\b(due|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(l)) || '';
-        const anchor = el.closest('a') || el.querySelector('a');
-        const href = anchor ? anchor.getAttribute('href') : '';
-        const resolvedUrl = href ? new URL(href, window.location.href).href : '';
-        const id = `${currentClass.toLowerCase()}::${title.toLowerCase()}`;
-        if (seen.has(id)) continue;
-        seen.add(id);
-
-        scraped.push({
-          id,
-          title,
-          className: currentClass,
-          dueText: dueLine || 'No due date',
-          dueMs: parseDueDateMs(dueLine),
-          status: 'Assigned',
-          url: resolvedUrl
-        });
-      }
-    }
-
-    return scraped;
-  }
-
-  function syncAssignments(forceClickAll = false) {
-    const panel = findAssignmentsPanel();
-    if (panel) {
-      if (forceClickAll) {
-        autoClickedAllOnPath = '';
-      }
-      const clicked = ensureAllAssignmentsTabClicked(panel);
-      if (clicked) {
-        setTimeout(() => syncAssignments(false), 450);
-        return;
-      }
-    }
-
-    const fresh = scrapeAssignmentsFromDom();
-    if (fresh.length === 0) return;
-
-    if (!chrome || !chrome.storage || !chrome.storage.local) {
-      cachedData.assignments = fresh;
-      return;
-    }
-
-    chrome.storage.local.get([ASSIGNMENTS_KEY], (res) => {
-      const prev =
-        res && res[ASSIGNMENTS_KEY] && Array.isArray(res[ASSIGNMENTS_KEY].items)
-          ? res[ASSIGNMENTS_KEY].items
-          : [];
-      const byId = new Map();
-      for (const item of prev) {
-        if (item && item.id) byId.set(item.id, item);
-      }
-      for (const item of fresh) {
-        const existing = byId.get(item.id);
-        byId.set(item.id, {
-          ...(existing || {}),
-          ...item,
-          url: item.url || (existing && existing.url) || ''
-        });
-      }
-      const merged = Array.from(byId.values());
-      cachedData.assignments = merged;
-      chrome.storage.local.set({
-        [ASSIGNMENTS_KEY]: {
-          items: merged,
-          syncedAt: Date.now()
-        }
-      });
-      if (activeOverlayView === 'assignments') {
-        renderOverlayContent();
-      }
-      if (isInsideClassPage()) {
-        renderCourseAssignmentsPanel();
-      }
-    });
-  }
-
-  function loadLocalData(callback) {
-    if (!chrome || !chrome.storage || !chrome.storage.local) {
-      if (callback) callback();
-      return;
-    }
-    chrome.storage.local.get(
-      [ASSIGNMENTS_KEY, ASSESSMENTS_KEY, GCAL_CLASSES_KEY, PS_SCHEDULE_KEY],
-      (res) => {
-        if (res && res[ASSIGNMENTS_KEY] && Array.isArray(res[ASSIGNMENTS_KEY].items)) {
-          cachedData.assignments = res[ASSIGNMENTS_KEY].items;
-        }
-        if (res && res[ASSESSMENTS_KEY] && Array.isArray(res[ASSESSMENTS_KEY].items)) {
-          cachedData.assessments = res[ASSESSMENTS_KEY].items.filter(
-            (item) => item && !EXCLUDE_ASSESSMENT_RE.test(item.title || '')
-          );
-          cachedData.assessmentsSyncedAt = res[ASSESSMENTS_KEY].syncedAt || 0;
-        }
-        if (res && res[PS_SCHEDULE_KEY]) {
-          cachedData.psSchedule = res[PS_SCHEDULE_KEY];
-        }
-        if (res && res[GCAL_CLASSES_KEY]) {
-          cachedData.gcalClasses = res[GCAL_CLASSES_KEY];
-        }
-        if (callback) callback();
-      }
-    );
-  }
-
-  function openOverlayView(viewName) {
-    activeOverlayView = viewName;
-    updateNavbarActiveState();
-    loadLocalData(() => {
-      renderOverlayView();
-    });
-    if (viewName === 'assignments') {
-      syncAssignments(true);
-    }
-  }
-
-  function closeOverlayView() {
-    activeOverlayView = null;
-    const overlay = document.getElementById(OVERLAY_ID);
-    if (overlay) overlay.remove();
-    updateNavbarActiveState();
-  }
-
-  function openAssignmentInToddle(item) {
-    if (item && item.url) {
-      closeOverlayView();
-      window.location.assign(item.url);
-      return;
-    }
-
-    // Try finding matching element in the live Toddle DOM
-    const panel = findAssignmentsPanel();
-    if (panel && item && item.title) {
-      const candidates = panel.querySelectorAll('a, button, [role="button"], div');
-      for (const el of candidates) {
-        if (!isElementVisible(el)) continue;
-        const txt = (el.innerText || '').trim();
-        if (txt.startsWith(item.title)) {
-          closeOverlayView();
-          el.click();
-          return;
-        }
-      }
-    }
-
-    closeOverlayView();
-    if (!/\/courses\/?$/i.test(window.location.pathname)) {
-      window.location.assign(getCoursesUrl());
-    } else {
-      showToast(`Locate "${item.title}" inside ${item.className}.`);
-    }
-  }
-
-  function renderAssignmentsHtml() {
-    const allItems = cachedData.assignments || [];
-    const classesSet = new Set(allItems.map((a) => a.className || 'General'));
-    const classNames = Array.from(classesSet).sort((a, b) => a.localeCompare(b));
-
-    const filtered = allItems.filter((item) => {
-      if (assignmentClassFilter !== 'ALL' && item.className !== assignmentClassFilter) {
-        return false;
-      }
-      if (assignmentStatusFilter !== 'ALL' && item.status !== assignmentStatusFilter) {
-        return false;
-      }
-      if (assignmentSearch) {
-        const q = assignmentSearch.toLowerCase();
-        if (
-          !(item.title || '').toLowerCase().includes(q) &&
-          !(item.className || '').toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-      }
-      return true;
-    });
-
-    // Group by class
-    const grouped = new Map();
-    for (const item of filtered) {
-      const cls = item.className || 'General';
-      if (!grouped.has(cls)) grouped.set(cls, []);
-      grouped.get(cls).push(item);
-    }
-
-    const sortedGroups = Array.from(grouped.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    for (const [, items] of sortedGroups) {
-      items.sort((a, b) => {
-        const am = typeof a.dueMs === 'number' ? a.dueMs : Number.POSITIVE_INFINITY;
-        const bm = typeof b.dueMs === 'number' ? b.dueMs : Number.POSITIVE_INFINITY;
-        if (am !== bm) return am - bm;
-        return (a.title || '').localeCompare(b.title || '');
+  function scrapeHome() {
+    const cards = $$('[class*="ClassCardV2__container"]');
+    if (cards.length) {
+      data.classes = cards.map((c) => {
+        const name = txt($('[class*="ClassCardV2__label"]', c));
+        const sub = txt($('[class*="ClassCardV2__subText"]', c));
+        const id = c.dataset.tgcCourseId || data.ids[sub] || data.ids[name] || '';
+        if (id) data.ids[sub || name] = id;
+        const ini = txt($('[class*="AvatarClass"] span, [class*="ProfileImageAvatar"] span', c)).slice(0, 2);
+        return { name, sub, id, ini };
       });
     }
-
-    const classOptions = classNames
-      .map(
-        (cls) =>
-          `<option value="${escapeHtml(cls)}" ${
-            assignmentClassFilter === cls ? 'selected' : ''
-          }>${escapeHtml(cls)}</option>`
-      )
-      .join('');
-
-    let bodyHtml = '';
-    if (sortedGroups.length === 0) {
-      bodyHtml = `
-        <div class="eagleos-empty">
-          <h3>No assignments synced yet</h3>
-          <p>Visit your Toddle Home dashboard (or click "Sync from Toddle" below while on Home) so EagleOS can read all assigned work across your classes.</p>
-          <button type="button" class="eagleos-btn eagleos-btn-primary" id="eagleos-sync-assign-empty">Sync from Toddle</button>
-        </div>
-      `;
-    } else {
-      bodyHtml = sortedGroups
-        .map(([cls, items]) => {
-          const accent = ACCENTS[hashAccentIndex(cls)];
-          const rows = items
-            .map((item) => {
-              const statusCls =
-                item.status === 'Done'
-                  ? 'is-done'
-                  : item.status === 'Overdue'
-                  ? 'is-overdue'
-                  : 'is-todo';
-              return `
-                <div class="eagleos-assign-row" data-assign-id="${escapeHtml(item.id)}" role="button" tabindex="0">
-                  <div class="eagleos-assign-left">
-                    <span class="eagleos-assign-icon" style="background:${accent}">${ICONS.taskBadge}</span>
-                    <span class="eagleos-assign-name">${escapeHtml(item.title)}</span>
-                  </div>
-                  <div class="eagleos-assign-meta">
-                    <span>${escapeHtml(item.dueText || 'No due date')}</span>
-                    <span class="eagleos-status-pill ${statusCls}">${escapeHtml(item.status || 'Assigned')}</span>
-                  </div>
-                </div>
-              `;
-            })
-            .join('');
-
-          return `
-            <section class="eagleos-class-group" style="--group-accent:${accent}">
-              <header class="eagleos-class-group-header">
-                <h2 class="eagleos-class-group-title">${escapeHtml(cls)}</h2>
-                <span class="eagleos-class-group-count">${items.length} assignment${
-            items.length === 1 ? '' : 's'
-          }</span>
-              </header>
-              <div>${rows}</div>
-            </section>
-          `;
-        })
-        .join('');
-    }
-
-    return `
-      <div class="eagleos-page-narrow">
-        <div class="eagleos-page-header">
-          <div>
-            <h1 class="eagleos-page-title">All Assignments</h1>
-            <p class="eagleos-page-subtitle">Grouped by class and sorted chronologically by due date</p>
-          </div>
-          <div class="eagleos-toolbar">
-            <input type="search" id="eagleos-assign-search" class="eagleos-input" placeholder="Search assignments..." value="${escapeHtml(
-              assignmentSearch
-            )}" />
-            <select id="eagleos-assign-class" class="eagleos-select">
-              <option value="ALL">All classes (${classNames.length})</option>
-              ${classOptions}
-            </select>
-            <select id="eagleos-assign-status" class="eagleos-select">
-              <option value="ALL" ${assignmentStatusFilter === 'ALL' ? 'selected' : ''}>All statuses</option>
-              <option value="Assigned" ${assignmentStatusFilter === 'Assigned' ? 'selected' : ''}>Assigned</option>
-              <option value="Overdue" ${assignmentStatusFilter === 'Overdue' ? 'selected' : ''}>Overdue</option>
-              <option value="Done" ${assignmentStatusFilter === 'Done' ? 'selected' : ''}>Done</option>
-            </select>
-            <button type="button" id="eagleos-sync-assign" class="eagleos-btn">Sync Now</button>
-          </div>
-        </div>
-        ${bodyHtml}
-      </div>
-    `;
-  }
-
-  function renderCalendarHtml() {
-    const items = (cachedData.assessments || []).filter(
-      (item) => item && !EXCLUDE_ASSESSMENT_RE.test(item.title || '')
-    );
-
-    const year = calendarMonthDate.getFullYear();
-    const month = calendarMonthDate.getMonth();
-    const monthLabel = calendarMonthDate.toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric'
-    });
-
-    const eventsByDate = new Map();
-    for (const item of items) {
-      if (!item.dateISO) continue;
-      if (!eventsByDate.has(item.dateISO)) eventsByDate.set(item.dateISO, []);
-      eventsByDate.get(item.dateISO).push(item);
-    }
-
-    let contentHtml = '';
-    if (items.length === 0) {
-      contentHtml = `
-        <div class="eagleos-empty">
-          <h3>No assessments synced from Google Calendar yet</h3>
-          <p>Switch to your open <strong>Google Calendar</strong> tab for a second (or refresh it) so EagleOS can read your tests, exams, and summatives automatically—filtering out regular class meetings.</p>
-          <a href="https://calendar.google.com" target="_blank" rel="noopener" class="eagleos-btn eagleos-btn-primary">Open Google Calendar</a>
-        </div>
-      `;
-    } else if (calendarDisplayMode === 'list') {
-      const sorted = [...items].sort((a, b) => (a.dateISO || '').localeCompare(b.dateISO || ''));
-      contentHtml = `
-        <section class="eagleos-class-group" style="--group-accent:#7b1fa2">
-          <header class="eagleos-class-group-header">
-            <h2 class="eagleos-class-group-title">Assessments, Tests &amp; Exams</h2>
-            <span class="eagleos-class-group-count">${sorted.length} total</span>
-          </header>
-          <div>
-            ${sorted
-              .map(
-                (ev) => `
-              <div class="eagleos-assign-row" style="cursor:default">
-                <div class="eagleos-assign-left">
-                  <span class="eagleos-assign-icon" style="background:#7b1fa2">${ICONS.calendar}</span>
-                  <span class="eagleos-assign-name">${escapeHtml(ev.title)}</span>
-                </div>
-                <div class="eagleos-assign-meta">
-                  <span>${escapeHtml(ev.dateLabel || ev.dateISO)}</span>
-                  <span class="eagleos-status-pill">${escapeHtml(ev.timeLabel || 'All day')}</span>
-                </div>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-        </section>
-      `;
-    } else {
-      const firstDayOfMonth = new Date(year, month, 1);
-      const startOffset = firstDayOfMonth.getDay();
-      const gridStart = new Date(year, month, 1 - startOffset);
-      const todayISO = new Date().toISOString().slice(0, 10);
-
-      const cells = [];
-      for (let i = 0; i < 42; i += 1) {
-        const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-          d.getDate()
-        ).padStart(2, '0')}`;
-        const isOutside = d.getMonth() !== month;
-        const isToday = iso === todayISO;
-        const dayEvents = eventsByDate.get(iso) || [];
-
-        cells.push(`
-          <div class="eagleos-cal-cell ${isOutside ? 'is-outside' : ''} ${isToday ? 'is-today' : ''}">
-            <div class="eagleos-cal-daynum">${d.getDate()}</div>
-            ${dayEvents
-              .map(
-                (ev) =>
-                  `<div class="eagleos-cal-event" title="${escapeHtml(
-                    `${ev.title} (${ev.timeLabel || 'All day'})`
-                  )}">${escapeHtml(ev.title)}</div>`
-              )
-              .join('')}
-          </div>
-        `);
-      }
-
-      contentHtml = `
-        <div class="eagleos-cal-controls">
-          <div class="eagleos-toolbar">
-            <button type="button" id="eagleos-cal-prev" class="eagleos-btn">&lsaquo; Prev</button>
-            <button type="button" id="eagleos-cal-today" class="eagleos-btn">Today</button>
-            <button type="button" id="eagleos-cal-next" class="eagleos-btn">Next &rsaquo;</button>
-          </div>
-          <h2 class="eagleos-cal-month-title">${escapeHtml(monthLabel)}</h2>
-        </div>
-        <div class="eagleos-cal-grid">
-          ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-            .map((d) => `<div class="eagleos-cal-dow">${d}</div>`)
-            .join('')}
-          ${cells.join('')}
-        </div>
-      `;
-    }
-
-    const syncedLabel = cachedData.assessmentsSyncedAt
-      ? `Synced ${new Date(cachedData.assessmentsSyncedAt).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit'
-        })}`
-      : 'Waiting for Google Calendar tab';
-
-    return `
-      <div class="eagleos-page">
-        <div class="eagleos-page-header">
-          <div>
-            <h1 class="eagleos-page-title">Assessment Calendar</h1>
-            <p class="eagleos-page-subtitle">Assessments, tests, and exams only &bull; ${escapeHtml(
-              syncedLabel
-            )}</p>
-          </div>
-          <div class="eagleos-toolbar">
-            <div class="eagleos-pill-group">
-              <button type="button" id="eagleos-cal-mode-month" class="eagleos-pill-btn ${
-                calendarDisplayMode === 'month' ? 'is-active' : ''
-              }">Month</button>
-              <button type="button" id="eagleos-cal-mode-list" class="eagleos-pill-btn ${
-                calendarDisplayMode === 'list' ? 'is-active' : ''
-              }">List</button>
-            </div>
-            <a href="https://calendar.google.com" target="_blank" rel="noopener" class="eagleos-btn">Open Google Calendar</a>
-          </div>
-        </div>
-        ${contentHtml}
-      </div>
-    `;
-  }
-
-  function renderTimetableHtml() {
-    const psDays = cachedData.psSchedule && cachedData.psSchedule.days ? cachedData.psSchedule.days : null;
-    const gcalDays =
-      cachedData.gcalClasses && cachedData.gcalClasses.days ? cachedData.gcalClasses.days : null;
-
-    const mergedDays = {};
-    let totalCount = 0;
-
-    for (const day of SCHEDULE_DAYS) {
-      const psList = psDays && Array.isArray(psDays[day]) ? psDays[day] : [];
-      const gcalList = gcalDays && Array.isArray(gcalDays[day]) ? gcalDays[day] : [];
-      const chosen = psList.length > 0 ? psList : gcalList;
-      mergedDays[day] = chosen;
-      totalCount += chosen.length;
-    }
-
-    const visibleDays = SCHEDULE_DAYS.filter((day) => {
-      if (day === 'Friday') return mergedDays[day].length > 0;
-      return true;
-    });
-
-    const todayName = WEEKDAYS[new Date().getDay()];
-    const sourceLabel = psDays
-      ? 'Synced from PowerSchool'
-      : gcalDays
-      ? 'Backup from Google Calendar'
-      : 'Waiting for PowerSchool tab';
-
-    let bodyHtml = '';
-    if (totalCount === 0) {
-      bodyHtml = `
-        <div class="eagleos-empty">
-          <h3>No weekly schedule synced yet</h3>
-          <p>Visit your open <strong>PowerSchool My Schedule</strong> tab (<code>ps.ais-r.edu.sa/guardian/myschedule.html</code>) or refresh it so EagleOS can read your weekly timetable automatically.</p>
-          <a href="https://ps.ais-r.edu.sa/guardian/myschedule.html" target="_blank" rel="noopener" class="eagleos-btn eagleos-btn-primary">Open PowerSchool Schedule</a>
-        </div>
-      `;
-    } else {
-      bodyHtml = `
-        <div class="eagleos-tt-grid">
-          ${visibleDays
-            .map((day) => {
-              const classes = mergedDays[day] || [];
-              const isToday = day === todayName;
-              return `
-                <section class="eagleos-tt-col ${isToday ? 'is-today' : ''}">
-                  <header class="eagleos-tt-dayhead">
-                    <span>${day}</span>
-                    ${isToday ? '<span class="eagleos-status-pill is-todo">Today</span>' : ''}
-                  </header>
-                  <div class="eagleos-tt-cards">
-                    ${
-                      classes.length === 0
-                        ? '<div style="font-size:12.5px;color:#5f6368;padding:8px 4px;">No classes</div>'
-                        : classes
-                            .map((c) => {
-                              const accent = ACCENTS[hashAccentIndex(c.title)];
-                              const timeRange = c.endTime
-                                ? `${c.startTime} – ${c.endTime}`
-                                : c.startTime || '';
-                              return `
-                                <div class="eagleos-tt-card" style="--tt-accent:${accent}">
-                                  <div class="eagleos-tt-time">${escapeHtml(timeRange)}</div>
-                                  <div class="eagleos-tt-title">${escapeHtml(c.title)}</div>
-                                  ${
-                                    c.teacher || c.room
-                                      ? `<div class="eagleos-tt-meta">
-                                          ${c.teacher ? `<span>${escapeHtml(c.teacher)}</span>` : ''}
-                                          ${c.room ? `<span class="eagleos-tt-room">${escapeHtml(c.room)}</span>` : ''}
-                                        </div>`
-                                      : ''
-                                  }
-                                </div>
-                              `;
-                            })
-                            .join('')
-                    }
-                  </div>
-                </section>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
-    }
-
-    return `
-      <div class="eagleos-page">
-        <div class="eagleos-page-header">
-          <div>
-            <h1 class="eagleos-page-title">Weekly Timetable</h1>
-            <p class="eagleos-page-subtitle">${escapeHtml(sourceLabel)}</p>
-          </div>
-          <div class="eagleos-toolbar">
-            <a href="https://ps.ais-r.edu.sa/guardian/myschedule.html" target="_blank" rel="noopener" class="eagleos-btn">Open PowerSchool</a>
-          </div>
-        </div>
-        ${bodyHtml}
-      </div>
-    `;
-  }
-
-  function wireOverlayEvents(overlay) {
-    if (activeOverlayView === 'assignments') {
-      const searchEl = overlay.querySelector('#eagleos-assign-search');
-      const classEl = overlay.querySelector('#eagleos-assign-class');
-      const statusEl = overlay.querySelector('#eagleos-assign-status');
-      const syncBtn = overlay.querySelector('#eagleos-sync-assign') || overlay.querySelector('#eagleos-sync-assign-empty');
-
-      if (searchEl) {
-        searchEl.addEventListener('input', (e) => {
-          assignmentSearch = e.target.value;
-          renderOverlayContent();
-          const nextSearch = overlay.querySelector('#eagleos-assign-search');
-          if (nextSearch) {
-            nextSearch.focus();
-            nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
-          }
-        });
-      }
-      if (classEl) {
-        classEl.addEventListener('change', (e) => {
-          assignmentClassFilter = e.target.value;
-          renderOverlayContent();
-        });
-      }
-      if (statusEl) {
-        statusEl.addEventListener('change', (e) => {
-          assignmentStatusFilter = e.target.value;
-          renderOverlayContent();
-        });
-      }
-      if (syncBtn) {
-        syncBtn.addEventListener('click', () => {
-          syncAssignments(true);
-          showToast('Syncing assignments from Toddle...');
-        });
-      }
-
-      overlay.querySelectorAll('.eagleos-assign-row[data-assign-id]').forEach((row) => {
-        row.addEventListener('click', () => {
-          const id = row.getAttribute('data-assign-id');
-          const found = (cachedData.assignments || []).find((a) => a.id === id);
-          if (found) openAssignmentInToddle(found);
-        });
+    const items = $$('[class*="ConsolidatedDeadlinesWidget__item"]');
+    if (items.length) {
+      data.deadlines = items.map((el, i) => {
+        const title = txt($('[class*="ConsolidatedDeadlinesWidget__heading"]', el));
+        const meta = txt($('[class*="FeedItem__subHeader"]', el));
+        const [cls, ...rest] = meta.split('•').map((p) => p.trim());
+        const dueText = rest.join(' ') || meta;
+        return { i, title, cls: rest.length ? cls : '', dueText, due: parseDue(dueText) };
       });
-    } else if (activeOverlayView === 'calendar') {
-      const prevBtn = overlay.querySelector('#eagleos-cal-prev');
-      const todayBtn = overlay.querySelector('#eagleos-cal-today');
-      const nextBtn = overlay.querySelector('#eagleos-cal-next');
-      const modeMonth = overlay.querySelector('#eagleos-cal-mode-month');
-      const modeList = overlay.querySelector('#eagleos-cal-mode-list');
-
-      if (prevBtn) {
-        prevBtn.addEventListener('click', () => {
-          calendarMonthDate = new Date(
-            calendarMonthDate.getFullYear(),
-            calendarMonthDate.getMonth() - 1,
-            1
-          );
-          renderOverlayContent();
-        });
-      }
-      if (nextBtn) {
-        nextBtn.addEventListener('click', () => {
-          calendarMonthDate = new Date(
-            calendarMonthDate.getFullYear(),
-            calendarMonthDate.getMonth() + 1,
-            1
-          );
-          renderOverlayContent();
-        });
-      }
-      if (todayBtn) {
-        todayBtn.addEventListener('click', () => {
-          calendarMonthDate = new Date();
-          renderOverlayContent();
-        });
-      }
-      if (modeMonth) {
-        modeMonth.addEventListener('click', () => {
-          calendarDisplayMode = 'month';
-          renderOverlayContent();
-        });
-      }
-      if (modeList) {
-        modeList.addEventListener('click', () => {
-          calendarDisplayMode = 'list';
-          renderOverlayContent();
-        });
-      }
     }
+    const links = $$('[class*="ButtonCard__container"]').map((el) => txt($('[class*="ButtonCard__label___"]', el))).filter(Boolean);
+    if (links.length) data.links = links;
+    const name = txt($('[class*="UserMenuButton__username"]'));
+    if (name) data.user = { name };
   }
 
-  function renderOverlayContent() {
-    const overlay = document.getElementById(OVERLAY_ID);
-    if (!overlay || !activeOverlayView) return;
-
-    if (activeOverlayView === 'assignments') {
-      overlay.innerHTML = renderAssignmentsHtml();
-    } else if (activeOverlayView === 'calendar') {
-      overlay.innerHTML = renderCalendarHtml();
-    } else if (activeOverlayView === 'timetable') {
-      overlay.innerHTML = renderTimetableHtml();
+  function learnCourse() {
+    const sub = $('[class*="SideBar__courseSwitcherTabContainer"]')?.getAttribute('aria-label') || '';
+    if (sub && R.courseId && data.ids[sub] !== R.courseId) {
+      data.ids[sub] = R.courseId;
+      const c = data.classes.find((x) => x.sub === sub);
+      if (c) c.id = R.courseId;
+      saveData();
     }
-    wireOverlayEvents(overlay);
+    return sub;
   }
 
-  function renderOverlayView() {
-    if (!document.body || !isEnabled || !activeOverlayView) return;
-    let overlay = document.getElementById(OVERLAY_ID);
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = OVERLAY_ID;
-      document.body.appendChild(overlay);
-    }
-    renderOverlayContent();
+  function courseName() {
+    const sub = learnCourse();
+    const c = data.classes.find((x) => x.id === R.courseId) || data.classes.find((x) => x.sub === sub);
+    return c?.name || txt($('[class*="TopHeader__textSecondary"]')) || sub || 'Class';
   }
 
-  function handleNavAction(action) {
-    if (action === 'classes') {
-      closeOverlayView();
-      if (!/\/courses\/?$/i.test(window.location.pathname)) {
-        const homeIcon = document.querySelector('[aria-label="Go to homepage"], [class*="Header__toddleIcon"]');
-        if (homeIcon && isElementVisible(homeIcon)) {
-          homeIcon.click();
-        } else {
-          window.location.assign(getCoursesUrl());
-        }
-      }
-      return;
-    }
+  /* ---------- shell ---------- */
+  const shell = node(`
+    <div id="tgc-shell">
+      <header id="tgc-top">
+        <button class="tgc-ib" data-act="menu" aria-label="Main menu">${ic('menu')}</button>
+        <a class="tgc-brand" href="#" data-act="home"><img alt="" src="${asset('icons/icon48.png')}"><span>Classroom</span></a>
+        <div class="tgc-crumb"></div>
+        <div class="tgc-top-right">
+          <button class="tgc-ib" data-act="bell" aria-label="Notifications" title="Notifications">${ic('bell')}</button>
+          <button class="tgc-avatar" data-act="avatar" aria-label="Account"></button>
+        </div>
+      </header>
+      <nav id="tgc-drawer" aria-label="Main navigation"></nav>
+      <div id="tgc-tabs"></div>
+      <main id="tgc-home"></main>
+      <div id="tgc-menu" role="menu"></div>
+    </div>`);
+  const sub = node('<div id="tgc-sub"></div>');
 
-    if (activeOverlayView === action) {
-      closeOverlayView();
-      return;
-    }
-    openOverlayView(action);
+  function mountShell() {
+    if (!document.body) return;
+    if (!shell.isConnected) document.body.appendChild(shell);
+    const r = document.getElementById('root');
+    if (r && r.firstChild !== sub) r.insertBefore(sub, r.firstChild);
   }
 
-  function updateNavbarActiveState() {
-    const navbar = document.getElementById(NAVBAR_ID);
-    if (!navbar) return;
-
-    const activeKey = activeOverlayView || 'classes';
-    const buttons = navbar.querySelectorAll('.eagleos-nav-btn[data-nav]');
-    for (const btn of buttons) {
-      btn.classList.toggle('is-active', btn.getAttribute('data-nav') === activeKey);
-    }
+  function drawerItem(act, icon, label, active, extra = '') {
+    return `<a href="#" class="tgc-di${active ? ' is-active' : ''}" data-act="${act}" title="${esc(label)}">
+      <span class="tgc-di-icon">${icon}</span><span class="tgc-di-label">${esc(label)}${extra}</span></a>`;
   }
 
-  function createNavbar() {
-    if (!document.body || document.getElementById(NAVBAR_ID)) return;
-
-    const nav = document.createElement('nav');
-    nav.id = NAVBAR_ID;
-    nav.setAttribute('aria-label', 'EagleOS Classroom Navigation');
-
-    const brand = document.createElement('div');
-    brand.className = 'eagleos-brand';
-    brand.innerHTML =
-      '<span class="eagleos-brand-badge"><span class="eagleos-brand-dot"></span>EagleOS</span>';
-
-    const list = document.createElement('div');
-    list.className = 'eagleos-nav-list';
-
-    const items = [
-      { key: 'classes', label: 'Classes', icon: ICONS.classes },
-      { key: 'assignments', label: 'Assignments', icon: ICONS.assignments },
-      { key: 'calendar', label: 'Calendar', icon: ICONS.calendar },
-      { key: 'timetable', label: 'Timetable', icon: ICONS.timetable }
-    ];
-
-    for (const item of items) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'eagleos-nav-btn';
-      btn.setAttribute('data-nav', item.key);
-      btn.innerHTML = `${item.icon}<span>${item.label}</span>`;
-      btn.addEventListener('click', () => handleNavAction(item.key));
-      list.appendChild(btn);
-    }
-
-    const rightSpacer = document.createElement('div');
-    rightSpacer.className = 'eagleos-nav-right';
-
-    nav.appendChild(brand);
-    nav.appendChild(list);
-    nav.appendChild(rightSpacer);
-    document.body.appendChild(nav);
-    updateNavbarActiveState();
-  }
-
-  function findToddleClassTab(pattern) {
-    const candidates = document.querySelectorAll('a, button, [role="tab"], [role="button"], [role="menuitem"]');
-    for (const el of candidates) {
-      if (isInsideEagleOS(el) || !isElementVisible(el)) continue;
-      const text = (el.innerText || el.textContent || '').trim();
-      const aria = el.getAttribute('aria-label') || '';
-      if (pattern.test(text) || pattern.test(aria)) {
-        return el;
-      }
-    }
-    return null;
-  }
-
-  function handleClassSubtabClick(tabName) {
-    activeClassSubtab = tabName;
-    updateClassSubtabsUI();
-
-    if (tabName === 'stream') {
-      const target = findToddleClassTab(/\b(announcements?|stream|feed)\b/i);
-      if (target) {
-        target.click();
-      } else {
-        showToast('Open the class Announcements tab in Toddle to view the Stream.');
-      }
-      const cwPanel = document.getElementById(COURSE_ASSIGNMENTS_ID);
-      if (cwPanel) cwPanel.remove();
-    } else {
-      const target = findToddleClassTab(/\b(course\s*plan|units?|learning\s*experiences?|overview)\b/i);
-      if (target) target.click();
-      renderCourseAssignmentsPanel();
-    }
-  }
-
-  function updateClassSubtabsUI() {
-    const bar = document.getElementById(CLASS_TABS_ID);
-    if (!bar) return;
-    bar.querySelectorAll('.eagleos-subtab-btn[data-subtab]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.getAttribute('data-subtab') === activeClassSubtab);
-    });
-  }
-
-  function renderCourseAssignmentsPanel() {
-    const existing = document.getElementById(COURSE_ASSIGNMENTS_ID);
-    if (!isEnabled || !isInsideClassPage() || activeClassSubtab !== 'course-plan' || activeOverlayView) {
-      if (existing) existing.remove();
-      return;
-    }
-
-    const classTitle = getCurrentClassTitleFromDom();
-    const normalizedTitle = classTitle.toLowerCase();
-    const matching = (cachedData.assignments || [])
-      .filter((a) => {
-        if (!normalizedTitle) return true;
-        const c = (a.className || '').toLowerCase();
-        return c.includes(normalizedTitle) || normalizedTitle.includes(c);
+  let drawerKey = '';
+  function renderDrawer() {
+    const key = JSON.stringify([R.page, R.courseId, data.classes, data.links, ui.enrolledOpen]);
+    if (key === drawerKey) return;
+    drawerKey = key;
+    const classes = data.classes
+      .map((c, i) => {
+        const t = theme(c.name);
+        const av = `<span class="tgc-di-av" style="--c:${t.color}">${esc(c.ini || initial(c.name))}</span>`;
+        const subl = c.sub ? `<small>${esc(c.sub)}</small>` : '';
+        return drawerItem(`class:${i}`, av, c.name, R.page === 'course' && c.id === R.courseId, subl);
       })
-      .sort((a, b) => {
-        const am = typeof a.dueMs === 'number' ? a.dueMs : Number.POSITIVE_INFINITY;
-        const bm = typeof b.dueMs === 'number' ? b.dueMs : Number.POSITIVE_INFINITY;
-        return am - bm;
-      });
-
-    let panel = existing;
-    if (!panel) {
-      panel = document.createElement('aside');
-      panel.id = COURSE_ASSIGNMENTS_ID;
-      document.body.appendChild(panel);
-    }
-    panel.classList.toggle('is-collapsed', courseAssignmentsCollapsed);
-
-    const accent = ACCENTS[hashAccentIndex(classTitle || 'Class')];
-    const rowsHtml =
-      matching.length === 0
-        ? '<div style="padding:14px;font-size:12.5px;color:#5f6368;">No assignments synced for this class yet. Visit Home or click Assignments above.</div>'
-        : matching
-            .map(
-              (item) => `
-              <div class="eagleos-assign-row" data-cw-id="${escapeHtml(item.id)}" style="padding:10px 14px;">
-                <div class="eagleos-assign-left">
-                  <span class="eagleos-assign-icon" style="width:28px;height:28px;background:${accent}">${ICONS.taskBadge}</span>
-                  <span class="eagleos-assign-name" style="font-size:13px;">${escapeHtml(item.title)}</span>
-                </div>
-                <div class="eagleos-assign-meta" style="font-size:11.5px;">
-                  <span>${escapeHtml(item.dueText || 'No due date')}</span>
-                </div>
-              </div>
-            `
-            )
-            .join('');
-
-    panel.innerHTML = `
-      <div class="eagleos-cw-header" id="eagleos-cw-toggle">
-        <div class="eagleos-cw-title">
-          <span>Classwork &amp; Assignments</span>
-          <span class="eagleos-cw-count">${matching.length}</span>
-        </div>
-        <span style="font-size:12px;color:#5f6368;">${courseAssignmentsCollapsed ? 'Expand' : 'Collapse'}</span>
+      .join('');
+    const links = data.links
+      .filter((l) => !/^calendar$/i.test(l))
+      .map((l) => {
+        const icon = /announce/i.test(l) ? 'campaign' : /polic|resource/i.test(l) ? 'doc' : /creativity|project|cas/i.test(l) ? 'book' : 'link';
+        const act = /announce/i.test(l) ? 'announcements' : `link:${data.links.indexOf(l)}`;
+        return drawerItem(act, ic(icon), l, act === 'announcements' && R.page === 'announcements');
+      })
+      .join('');
+    $('#tgc-drawer', shell).innerHTML = `
+      <div class="tgc-dsec">
+        ${drawerItem('home', ic('home'), 'Home', R.page === 'home')}
+        ${drawerItem('calendar', ic('calendar'), 'Calendar', R.page === 'calendar')}
       </div>
-      <div class="eagleos-cw-list">${rowsHtml}</div>
-    `;
-
-    const toggleHeader = panel.querySelector('#eagleos-cw-toggle');
-    if (toggleHeader) {
-      toggleHeader.addEventListener('click', () => {
-        courseAssignmentsCollapsed = !courseAssignmentsCollapsed;
-        panel.classList.toggle('is-collapsed', courseAssignmentsCollapsed);
-        const label = toggleHeader.querySelector('span:last-child');
-        if (label) label.textContent = courseAssignmentsCollapsed ? 'Expand' : 'Collapse';
-      });
-    }
-
-    panel.querySelectorAll('.eagleos-assign-row[data-cw-id]').forEach((row) => {
-      row.addEventListener('click', () => {
-        const id = row.getAttribute('data-cw-id');
-        const found = matching.find((a) => a.id === id);
-        if (found) openAssignmentInToddle(found);
-      });
-    });
+      <div class="tgc-dsec">
+        <button class="tgc-dhead${ui.enrolledOpen ? ' is-open' : ''}" data-act="enrolled">
+          <span class="tgc-di-icon">${ic('school')}</span><span class="tgc-di-label">Enrolled</span><span class="tgc-dchev">${ic('expand')}</span>
+        </button>
+        <div class="tgc-dgroup"${ui.enrolledOpen ? '' : ' hidden'}>
+          ${drawerItem('todo', ic('todo'), 'To-do', R.page === 'todos')}
+          ${classes}
+        </div>
+      </div>
+      ${links ? `<div class="tgc-dsec">${links}</div>` : ''}
+      <div class="tgc-dsec">${drawerItem('settings', ic('settings'), 'Settings', R.page === 'settings')}</div>`;
   }
 
-  function syncClassLayout() {
-    const inClass = isInsideClassPage();
-    document.documentElement.classList.toggle('eagleos-in-class', isEnabled && inClass);
+  let crumbKey = '';
+  function renderTop() {
+    const label = { calendar: 'Calendar', todos: 'To-do', announcements: 'Announcements', settings: 'Settings', profile: 'Profile' }[R.page] || (R.page === 'course' ? courseName() : '');
+    const key = `${label}|${data.user?.name}`;
+    if (key === crumbKey) return;
+    crumbKey = key;
+    $('.tgc-crumb', shell).innerHTML = label ? `${ic('chevron')}<span>${esc(label)}</span>` : '';
+    const n = data.user?.name || '';
+    const av = $('.tgc-avatar', shell);
+    av.textContent = n ? n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '';
+    av.title = n;
+  }
 
-    if (!isEnabled || !inClass) {
-      const tabs = document.getElementById(CLASS_TABS_ID);
-      if (tabs) tabs.remove();
-      const cw = document.getElementById(COURSE_ASSIGNMENTS_ID);
-      if (cw) cw.remove();
+  /* ---------- tabs (course pages and To-do) ---------- */
+  const COURSE_TABS = { ANNOUNCEMENT: 'Stream', CLASS_ROOM: 'Classwork', COURSE_PLAN: 'Course plan', DP_SUBJECT_JOURNAL: 'Portfolio', RECORD_OF_EXPERIMENTAL_PROGRAMMES: 'Experiments' };
+  const TODO_TABS = { TODO: 'Assigned', OVERDUE: 'Missing', COMPLETED: 'Done', ALL: 'All', PENDING: 'Pending', NOT_SUBMITTED: 'Not submitted', SCHEDULED: 'Scheduled' };
+  const humanize = (k) => k.charAt(0) + k.slice(1).toLowerCase().replace(/_/g, ' ');
+
+  function tiers(scope) {
+    return $$(`[data-test-id^="${scope}"][data-test-id*="sideNavigation-tier1-"]`).map((el) => ({
+      el,
+      key: el.dataset.testId.split('-tier1-')[1],
+      label: txt($('.truncate', el)) || txt(el),
+      count: txt($('[class*="countPill"]', el)),
+      active: el.classList.contains('border-active') || el.getAttribute('aria-current') === 'page'
+    }));
+  }
+
+  let tabItems = [];
+  let tabsKey = '';
+  function renderTabs() {
+    let items = [];
+    if (R.page === 'course') {
+      const order = Object.keys(COURSE_TABS);
+      items = $$('[data-test-id^="course-sidebar-menu-item-"]')
+        .map((el) => {
+          const key = el.dataset.testId.replace('course-sidebar-menu-item-', '');
+          return { el, key, label: COURSE_TABS[key] || humanize(key), active: /activeTab/.test(el.className) };
+        })
+        .sort((a, b) => (order.indexOf(a.key) + 99) % 99 - (order.indexOf(b.key) + 99) % 99);
+    } else if (R.page === 'todos') {
+      const order = Object.keys(TODO_TABS);
+      items = tiers('todos')
+        .filter((t) => ['TODO', 'OVERDUE', 'COMPLETED'].includes(t.key))
+        .map((t) => ({ ...t, label: TODO_TABS[t.key] || t.label }))
+        .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+    }
+    tabItems = items;
+    root.toggleAttribute('data-tgc-tabs', items.length > 0);
+    const key = JSON.stringify(items.map((t) => [t.key, t.label, t.active]));
+    if (key === tabsKey) return;
+    tabsKey = key;
+    $('#tgc-tabs', shell).innerHTML = items.length
+      ? `<div class="tgc-tablist" role="tablist">${items
+          .map((t, i) => `<button role="tab" class="tgc-tab${t.active ? ' is-active' : ''}" aria-selected="${t.active}" data-act="tab:${i}">${esc(t.label)}</button>`)
+          .join('')}</div>
+         <div class="tgc-tabs-right">${R.page === 'course' ? `<button class="tgc-ib" data-act="calendar" title="Calendar" aria-label="Calendar">${ic('calendar')}</button>` : ''}</div>`
+      : '';
+  }
+
+  /* ---------- area above Toddle content (stream banner, classwork filters) ---------- */
+  let subKey = '';
+  let subTiers = [];
+  function renderSub() {
+    let html = '';
+    let key = R.page;
+    if (R.page === 'course' && R.tab === 'circulars') {
+      const name = courseName();
+      const c = data.classes.find((x) => x.id === R.courseId);
+      const t = theme(name);
+      const now = Date.now();
+      const up = c ? data.deadlines.filter(forClass(c)).filter((d) => d.due && d.due >= now).sort((a, b) => a.due - b.due).slice(0, 3) : [];
+      key += name + JSON.stringify(up);
+      html = `<div class="tgc-banner" style="--c:${t.color};--img:url('${t.img}')"><div class="tgc-banner-text"><h1>${esc(name)}</h1>${c?.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>
+        <div class="tgc-stream-row"><aside class="tgc-upcoming">
+          <h2>Upcoming</h2>
+          ${up.length ? up.map((d) => `<a href="#" class="tgc-up-item" data-act="due:${d.i}"><small>${esc(dueLabel(d.due))}</small><span>${esc(d.title)}</span></a>`).join('') : '<p>Woohoo, no work due soon!</p>'}
+          <a href="#" class="tgc-link" data-act="todo">View all</a>
+        </aside></div>`;
+    } else if (R.page === 'course' && R.tab === 'classroom') {
+      subTiers = tiers('assignments');
+      key += JSON.stringify(subTiers.map((t) => [t.key, t.count, t.active]));
+      if (subTiers.length) {
+        const cur = subTiers.find((t) => t.active) || subTiers[0];
+        const lab = (t) => `${esc(t.label)}${t.count ? ` (${esc(t.count)})` : ''}`;
+        key += ui.cwOpen;
+        html = `<div class="tgc-cw-bar">
+          <div class="tgc-field${ui.cwOpen ? ' is-open' : ''}"><span class="tgc-field-label">Status filter</span>
+            <button class="tgc-field-btn" data-act="cwopen" aria-haspopup="listbox" aria-expanded="${!!ui.cwOpen}">${lab(cur)}</button>
+            <div class="tgc-field-menu" role="listbox"${ui.cwOpen ? '' : ' hidden'}>${subTiers
+              .map((t, i) => `<button role="option" aria-selected="${t.active}" data-act="cwpick:${i}">${lab(t)}</button>`)
+              .join('')}</div>
+          </div>
+          <button class="tgc-btn-outline" data-act="todo">${ic('work')}<span>View your work</span></button>
+        </div>`;
+      }
+    }
+    sub.hidden = !html;
+    root.toggleAttribute('data-tgc-sub', !!html);
+    if (key === subKey) return;
+    subKey = key;
+    sub.innerHTML = html;
+  }
+
+  /* ---------- Classroom home ---------- */
+  function dueLabel(ms) {
+    if (!ms) return '';
+    const d = new Date(ms);
+    const day = new Date(d).setHours(0, 0, 0, 0);
+    const today = new Date().setHours(0, 0, 0, 0);
+    const diff = Math.round((day - today) / 864e5);
+    const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (diff === 0) return `Due today, ${time}`;
+    if (diff === 1) return `Due tomorrow, ${time}`;
+    if (diff > 1 && diff < 7) return `Due ${d.toLocaleDateString([], { weekday: 'long' })}, ${time}`;
+    return `Due ${d.toLocaleDateString([], { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}`;
+  }
+  const stripNum = (s) => s.replace(/^\d+\s*-\s*/, '').toLowerCase();
+  const forClass = (c) => (d) => d.cls && (stripNum(d.cls).startsWith(stripNum(c.name).slice(0, 18)) || (c.sub && stripNum(d.cls).startsWith(stripNum(c.sub).slice(0, 18))));
+
+  let homeKey = '';
+  function renderHome() {
+    const key = JSON.stringify([data.classes, data.deadlines, ui.dueOpen, settings.cards]);
+    if (key === homeKey) return;
+    homeKey = key;
+    const now = Date.now();
+    const upcoming = data.deadlines.filter((d) => d.due && d.due >= now).sort((a, b) => a.due - b.due);
+    const missing = data.deadlines.filter((d) => d.due && d.due < now);
+    const dueList = upcoming.slice(0, 8);
+    const due = `
+      <section class="tgc-due${ui.dueOpen ? ' is-open' : ''}">
+        <button class="tgc-due-head" data-act="due" aria-expanded="${ui.dueOpen}">
+          <span>Due soon</span>${upcoming.length ? `<span class="tgc-due-count">${upcoming.length}</span>` : ''}
+          <span class="tgc-due-icon">${ic(ui.dueOpen ? 'collapse' : 'fullscreen')}</span>
+        </button>
+        ${
+          ui.dueOpen
+            ? `<div class="tgc-due-body">
+            ${dueList.length ? dueList.map((d) => dueRow(d)).join('') : '<p class="tgc-empty">Woohoo, no work due soon!</p>'}
+            ${missing.length ? `<p class="tgc-due-missing">${missing.length} missing</p>` : ''}
+            <a href="#" class="tgc-link" data-act="todo">View all</a>
+          </div>`
+            : ''
+        }
+      </section>`;
+    const cards = data.classes
+      .map((c, i) => {
+        const t = theme(c.name);
+        const items = data.deadlines.filter(forClass(c)).filter((d) => d.due && d.due >= now).sort((a, b) => a.due - b.due).slice(0, 2);
+        return `
+        <li class="tgc-card" style="--c:${t.color};--img:url('${t.img}')">
+          <div class="tgc-card-head" data-act="card:${i}">
+            <a href="#" class="tgc-card-title" data-act="card:${i}">${esc(c.name)}</a>
+            ${c.sub ? `<div class="tgc-card-sub">${esc(c.sub)}</div>` : ''}
+          </div>
+          <div class="tgc-card-av" data-act="card:${i}">${esc(c.ini || initial(c.name))}</div>
+          <div class="tgc-card-body">
+            ${items.map((d) => `<a href="#" class="tgc-card-due" data-act="due:${d.i}"><small>${esc(dueLabel(d.due))}</small><span>${esc(d.title)}</span></a>`).join('')}
+          </div>
+          <div class="tgc-card-foot">
+            <button class="tgc-ib" data-act="classwork:${i}" title="Open classwork for &quot;${esc(c.name)}&quot;" aria-label="Classwork">${ic('work')}</button>
+            <button class="tgc-ib" data-act="plan:${i}" title="Open course plan for &quot;${esc(c.name)}&quot;" aria-label="Course plan">${ic('folder')}</button>
+          </div>
+        </li>`;
+      })
+      .join('');
+    $('#tgc-home', shell).innerHTML = `
+      <div class="tgc-home-inner">
+        ${due}
+        <section class="tgc-classes">
+          <header><h2>Classes</h2></header>
+          ${cards ? `<ul class="tgc-cards">${cards}</ul>` : '<div class="tgc-loading"><span></span></div>'}
+        </section>
+      </div>`;
+  }
+  function dueRow(d) {
+    const t = theme(d.cls || d.title);
+    return `<a href="#" class="tgc-row" data-act="due:${d.i}">
+      <span class="tgc-row-ic" style="--c:${t.color}">${ic('assignment')}</span>
+      <span class="tgc-row-main"><span class="tgc-row-title">${esc(d.title)}</span><small>${esc(d.cls)}</small></span>
+      <span class="tgc-row-meta">${esc(dueLabel(d.due))}</span></a>`;
+  }
+
+  /* ---------- account menu ---------- */
+  function renderMenu() {
+    const m = $('#tgc-menu', shell);
+    m.classList.toggle('is-open', ui.menuOpen);
+    if (!ui.menuOpen) return;
+    m.innerHTML = `
+      <div class="tgc-menu-head"><span class="tgc-avatar is-big">${esc($('.tgc-avatar', shell).textContent)}</span><strong>${esc(data.user?.name || 'Toddle account')}</strong></div>
+      <button role="menuitem" data-act="um:profile_settings">${ic('person')}<span>My profile</span></button>
+      <button role="menuitem" data-act="um:language_and_timezone_settings">${ic('language')}<span>Language and timezone</span></button>
+      <button role="menuitem" data-act="settings">${ic('bell')}<span>Notification settings</span></button>
+      <button role="menuitem" data-act="classic">${ic('palette')}<span>Show original Toddle</span></button>
+      <button role="menuitem" data-act="um:logout">${ic('logout')}<span>Log out</span></button>`;
+  }
+
+  /* ---------- actions ---------- */
+  const findCard = (c) => $$('[class*="ClassCardV2__container"]').find((el) => txt($('[class*="ClassCardV2__label"]', el)) === c.name);
+
+  async function openClass(c, tabKey) {
+    if (c.id) {
+      if (tabKey) go(`${R.base}/courses/${c.id}/${tabKey === 'CLASS_ROOM' ? 'classroom' : 'course-plan'}`);
+      else go(`${R.base}/courses/${c.id}/${data.landing || 'circulars'}`);
       return;
     }
-
-    if (!document.getElementById(CLASS_TABS_ID) && document.body) {
-      const bar = document.createElement('div');
-      bar.id = CLASS_TABS_ID;
-      bar.setAttribute('role', 'tablist');
-      bar.setAttribute('aria-label', 'Class sections');
-
-      const streamBtn = document.createElement('button');
-      streamBtn.type = 'button';
-      streamBtn.className = 'eagleos-subtab-btn';
-      streamBtn.setAttribute('data-subtab', 'stream');
-      streamBtn.textContent = 'Stream';
-      streamBtn.addEventListener('click', () => handleClassSubtabClick('stream'));
-
-      const planBtn = document.createElement('button');
-      planBtn.type = 'button';
-      planBtn.className = 'eagleos-subtab-btn';
-      planBtn.setAttribute('data-subtab', 'course-plan');
-      planBtn.textContent = 'Course Plan';
-      planBtn.addEventListener('click', () => handleClassSubtabClick('course-plan'));
-
-      bar.appendChild(streamBtn);
-      bar.appendChild(planBtn);
-      document.body.appendChild(bar);
-    }
-
-    // Detect active tab from URL if user navigated natively
-    if (/announcement|stream|feed/i.test(window.location.pathname)) {
-      activeClassSubtab = 'stream';
-    } else if (/course-?plan|unit|learning/i.test(window.location.pathname)) {
-      activeClassSubtab = 'course-plan';
-    }
-    updateClassSubtabsUI();
-    renderCourseAssignmentsPanel();
+    await viaHome(() => findCard(c));
+    if (tabKey) (await waitFor(() => $(`[data-test-id="course-sidebar-menu-item-${tabKey}"]`)))?.click();
   }
 
-  function tagHeader() {
-    const toddleIcon = document.querySelector('[class*="Header__toddleIcon"], [aria-label="Go to homepage"]');
-    if (!toddleIcon) return;
-
-    let current = toddleIcon.parentElement;
-    for (let depth = 0; depth < 5 && current && current !== document.body; depth += 1) {
-      const rect = current.getBoundingClientRect();
-      if (rect.width >= window.innerWidth * 0.75 && rect.height >= 48 && rect.height <= 120) {
-        current.setAttribute('data-eagleos-header', 'true');
-        return;
-      }
-      current = current.parentElement;
-    }
-  }
-
-  function tagCardsAndGrids() {
-    const courseCards = document.querySelectorAll('[class*="ClassCardV2__container"]');
-    const courseParents = new Map();
-
-    courseCards.forEach((card, idx) => {
-      card.setAttribute('data-eagleos-course-card', 'true');
-      card.setAttribute('data-eagleos-accent', String(idx % 6));
-      if (card.parentElement) {
-        courseParents.set(card.parentElement, (courseParents.get(card.parentElement) || 0) + 1);
-      }
-    });
-
-    for (const [parent, count] of courseParents.entries()) {
-      if (count >= 2) {
-        parent.setAttribute('data-eagleos-course-grid', 'true');
-      }
-    }
-
-    const buttonCards = document.querySelectorAll('[class*="ButtonCard__container"]');
-    const buttonParents = new Map();
-
-    buttonCards.forEach((card) => {
-      card.setAttribute('data-eagleos-button-card', 'true');
-      const cardText = (card.innerText || card.textContent || '').trim();
-      if (/\bschool\s+announcements?\b/i.test(cardText)) {
-        card.setAttribute('data-eagleos-dashboard-announcement', 'true');
-      }
-      if (card.parentElement) {
-        buttonParents.set(card.parentElement, (buttonParents.get(card.parentElement) || 0) + 1);
-      }
-    });
-
-    for (const [parent, count] of buttonParents.entries()) {
-      if (count >= 2) {
-        parent.setAttribute('data-eagleos-button-grid', 'true');
-      }
-    }
-  }
-
-  function applyEnhancements() {
-    if (!isEnabled || !document.body) return;
-    createNavbar();
-    tagHeader();
-    tagCardsAndGrids();
-    syncClassLayout();
-    updateNavbarActiveState();
-    syncAssignments(false);
-  }
-
-  function scheduleEnhancements() {
-    if (!isEnabled) return;
-    if (enhanceRaf) cancelAnimationFrame(enhanceRaf);
-    if (enhanceTimer) clearTimeout(enhanceTimer);
-
-    enhanceRaf = requestAnimationFrame(() => {
-      enhanceTimer = setTimeout(() => {
-        applyEnhancements();
-      }, 120);
-    });
-  }
-
-  function startObserver() {
-    if (observer || !document.body) return;
-    observer = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        if (m.target && isInsideEagleOS(m.target)) {
-          continue;
-        }
-        scheduleEnhancements();
+  function act(a) {
+    const [name, arg] = a.split(':');
+    const c = data.classes[+arg];
+    switch (name) {
+      case 'menu':
+        ui.drawer = ui.drawer === 'full' ? 'mini' : 'full';
+        localStorage.setItem('tgc-drawer', ui.drawer);
+        root.dataset.tgcDrawer = ui.drawer;
         break;
+      case 'home': return go(`${R.base}/courses`);
+      case 'calendar': return go(`${R.base}/courses/my-calendar`);
+      case 'todo': return go(`${R.base}/todos`);
+      case 'announcements': return go(`${R.base}/circulars`);
+      case 'settings':
+        ui.menuOpen = false;
+        renderMenu();
+        return go(`${R.base}/notification-preferences`);
+      case 'enrolled':
+        ui.enrolledOpen = !ui.enrolledOpen;
+        return renderDrawer();
+      case 'class': return c && openClass(c);
+      case 'card': return c && (findCard(c) ? findCard(c).click() : openClass(c));
+      case 'classwork': return c && openClass(c, 'CLASS_ROOM');
+      case 'plan': return c && openClass(c, 'COURSE_PLAN');
+      case 'link': {
+        const label = data.links[+arg];
+        return viaHome(() => $$('[class*="ButtonCard__container"]').find((x) => txt($('[class*="ButtonCard__label___"]', x)) === label));
       }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
-
-  function teardown() {
-    if (observer) {
-      observer.disconnect();
-      observer = null;
-    }
-    if (enhanceRaf) {
-      cancelAnimationFrame(enhanceRaf);
-      enhanceRaf = null;
-    }
-    if (enhanceTimer) {
-      clearTimeout(enhanceTimer);
-      enhanceTimer = null;
-    }
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-
-    activeOverlayView = null;
-    document.documentElement.classList.remove('eagleos-in-class');
-
-    [NAVBAR_ID, CLASS_TABS_ID, COURSE_ASSIGNMENTS_ID, OVERLAY_ID, TOAST_ID].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    });
-
-    const tagged = document.querySelectorAll(
-      '[data-eagleos-header], [data-eagleos-course-card], [data-eagleos-accent], [data-eagleos-course-grid], [data-eagleos-button-card], [data-eagleos-button-grid], [data-eagleos-dashboard-announcement]'
-    );
-    for (const el of tagged) {
-      el.removeAttribute('data-eagleos-header');
-      el.removeAttribute('data-eagleos-course-card');
-      el.removeAttribute('data-eagleos-accent');
-      el.removeAttribute('data-eagleos-course-grid');
-      el.removeAttribute('data-eagleos-button-card');
-      el.removeAttribute('data-eagleos-button-grid');
-      el.removeAttribute('data-eagleos-dashboard-announcement');
+      case 'due': {
+        const d = data.deadlines.find((x) => x.i === +arg);
+        const item = $$('[class*="ConsolidatedDeadlinesWidget__item"]')[+arg];
+        if (item && (!d || item.innerText.includes(d.title))) return item.click();
+        return go(`${R.base}/todos`);
+      }
+      case 'tab': return tabItems[+arg]?.el.click();
+      case 'bell': return viaHome(() => $('[data-test-id="courses-header-openNotifications-button"], [aria-label="Notification"]'));
+      case 'avatar':
+        ui.menuOpen = !ui.menuOpen;
+        return renderMenu();
+      case 'um':
+        ui.menuOpen = false;
+        renderMenu();
+        root.setAttribute('data-tgc-proxy', '');
+        return viaHome(
+          () => $('[data-test-id="userMenuButton-userMenu-open-button"]'),
+          async () => {
+            (await waitFor(() => $(`[data-focus-id="${arg}"]`), 3000))?.click();
+            setTimeout(() => root.removeAttribute('data-tgc-proxy'), 400);
+          }
+        );
+      case 'classic':
+        ui.menuOpen = false;
+        renderMenu();
+        settings.enabled = false;
+        if (ext) ext.storage.sync.set({ tgc: settings });
+        return applySettings();
+      default:
     }
   }
 
-  function waitForBody(callback) {
-    if (document.body) {
-      callback();
+  shell.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.tagName === 'SELECT') return;
+    e.preventDefault();
+    const a = el.dataset.act;
+    if (a === 'due') {
+      ui.dueOpen = !ui.dueOpen;
+      return renderHome();
+    }
+    act(a);
+  });
+  sub.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const [a, arg] = el.dataset.act.split(':');
+    e.preventDefault();
+    if (a === 'todo') go(`${R.base}/todos`);
+    if (a === 'due') act(el.dataset.act);
+    if (a === 'cwpick') subTiers[+arg]?.el.click();
+    ui.cwOpen = a === 'cwopen' ? !ui.cwOpen : false;
+    renderSub();
+  });
+  document.addEventListener('click', (e) => {
+    if (ui.cwOpen && !e.target.closest('.tgc-field')) {
+      ui.cwOpen = false;
+      renderSub();
+    }
+    if (ui.menuOpen && !e.target.closest('#tgc-menu, [data-act="avatar"]')) {
+      ui.menuOpen = false;
+      renderMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.menuOpen) {
+      ui.menuOpen = false;
+      renderMenu();
+    }
+  });
+
+  /* ---------- Classroom wording and colors on Toddle's own nodes ---------- */
+  const STATUS = { Overdue: 'Missing', Pending: 'Assigned', Submitted: 'Turned in', 'Submitted late': 'Turned in late', Evaluated: 'Graded' };
+  const HEADINGS = { Overdue: 'Missing', Pending: 'Assigned' };
+  function retext(el, map) {
+    const t = [...el.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+    const v = t && map[t.nodeValue.trim()];
+    if (v) t.nodeValue = v;
+    return txt(el);
+  }
+  function decorate() {
+    $$('[class*="StudentAssignmentFeedItem__statusValue"], [class*="StudentAssignmentStatus__label"]').forEach((el) => {
+      el.dataset.tgcStatus = retext(el, STATUS);
+    });
+    $$('[class*="FeedList__heading"], [class*="FeedContainer__feedGroupDateText"]').forEach((el) => retext(el, HEADINGS));
+    const courseColor = R.page === 'course' ? theme(courseName()).color : '';
+    root.style.setProperty('--tgc-course', courseColor || 'var(--p)');
+    $$('[class*="StudentAssignmentFeedItem__feedItem"]:not([data-tgc-c])').forEach((row) => {
+      const cls = txt($('[class*="StudentAssignmentFeedItem__subText"]', row)).split(/\s*[•·]\s*/)[0];
+      const c = courseColor || (cls && data.classes.some((x) => x.name === cls || stripNum(x.sub) === cls.toLowerCase()) ? theme(cls).color : '');
+      row.dataset.tgcC = '1';
+      if (c) row.style.setProperty('--c', c);
+    });
+    const status = $('[class*="StudentAssignmentStatus__label"]');
+    const resp = $('[class*="StudentAssignmentV2__responsesContainer"]');
+    if (resp) resp.dataset.tgcStatus = status ? txt(status) : '';
+    const preview = $('[class*="FeedAndPreviewWrapper__mainContent"]');
+    root.toggleAttribute('data-tgc-preview', !!preview && !/No announcement selected/i.test(preview.textContent));
+  }
+
+  /* ---------- main loop ---------- */
+  let lastPath = '';
+  function sync() {
+    if (!settings.enabled) {
+      root.removeAttribute('data-tgc-shell');
       return;
     }
-    const onReady = () => {
-      if (document.body) {
-        callback();
-      } else {
-        requestAnimationFrame(onReady);
-      }
-    };
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', onReady, { once: true });
-    } else {
-      requestAnimationFrame(onReady);
+    if (window.top !== window) return;
+    const prev = R;
+    R = readRoute();
+    if (R.page === 'none') {
+      root.removeAttribute('data-tgc-shell');
+      return;
     }
-  }
-
-  function setEnabledState(nextEnabled) {
-    isEnabled = Boolean(nextEnabled);
-    document.documentElement.classList.toggle('eagleos-enabled', isEnabled);
-
-    if (isEnabled) {
-      loadLocalData(() => {
-        waitForBody(() => {
-          if (!isEnabled) return;
-          applyEnhancements();
-          startObserver();
-        });
-      });
-    } else {
-      teardown();
+    if (location.pathname !== lastPath) {
+      if (prev.page === 'home' && R.page === 'course' && R.tab) {
+        data.landing = R.tab;
+        saveData();
+      }
+      lastPath = location.pathname;
+      ui.menuOpen = false;
+      renderMenu();
     }
+    mountShell();
+    root.setAttribute('data-tgc-shell', '');
+    root.dataset.tgcPage = R.page;
+    root.dataset.tgcTab = R.tab || '';
+    root.dataset.tgcDrawer = ui.drawer;
+    if (R.page === 'home') {
+      const before = JSON.stringify([data.classes, data.deadlines, data.links, data.user]);
+      scrapeHome();
+      if (JSON.stringify([data.classes, data.deadlines, data.links, data.user]) !== before) saveData();
+      renderHome();
+    }
+    decorate();
+    renderDrawer();
+    renderTop();
+    renderTabs();
+    renderSub();
   }
 
-  // Same-tab link interception for Toddle links
-  document.addEventListener(
-    'click',
-    (event) => {
-      if (!isEnabled) return;
-      const anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-      if (!anchor || isInsideEagleOS(anchor)) return;
-      const target = (anchor.getAttribute('target') || '').toLowerCase();
-      if (target !== '_blank') return;
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => {
+      queued = false;
+      sync();
+    }, 120);
+  };
+  new MutationObserver((records) => {
+    if (records.some((r) => !shell.contains(r.target) && !sub.contains(r.target))) schedule();
+  }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
+  addEventListener('popstate', schedule);
+  setInterval(() => location.pathname !== lastPath && sync(), 300);
 
-      try {
-        const resolved = new URL(anchor.getAttribute('href'), window.location.href);
-        if (
-          resolved.origin === window.location.origin ||
-          /(^|\.)toddleapp\.com$/i.test(resolved.hostname)
-        ) {
-          anchor.setAttribute('target', '_self');
-        }
-      } catch (_) {
-        // Ignore invalid href
-      }
-    },
-    true
-  );
-
-  window.addEventListener('popstate', () => {
-    if (isEnabled) scheduleEnhancements();
-  });
-
-  window.addEventListener('hashchange', () => {
-    if (isEnabled) scheduleEnhancements();
-  });
-
-  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'sync' && changes[SYNC_ENABLED_KEY]) {
-        setEnabledState(changes[SYNC_ENABLED_KEY].newValue !== false);
-      }
-      if (
-        areaName === 'local' &&
-        (changes[ASSIGNMENTS_KEY] ||
-          changes[ASSESSMENTS_KEY] ||
-          changes[GCAL_CLASSES_KEY] ||
-          changes[PS_SCHEDULE_KEY])
-      ) {
-        loadLocalData(() => {
-          if (activeOverlayView) renderOverlayContent();
-          if (isInsideClassPage()) renderCourseAssignmentsPanel();
-        });
-      }
-    });
-  }
-
-  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
-    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message && message.type === 'EAGLEOS_TOGGLE') {
-        setEnabledState(Boolean(message.enabled));
-        sendResponse({ ok: true, enabled: isEnabled });
-      }
-    });
-  }
-
-  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-    chrome.storage.sync.get({ [SYNC_ENABLED_KEY]: true }, (result) => {
-      setEnabledState(result[SYNC_ENABLED_KEY] !== false);
-    });
-  } else {
-    setEnabledState(true);
-  }
+  load();
 })();
