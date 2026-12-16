@@ -3,234 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EagleOS</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      width: 310px;
-      background: #ffffff;
-      color: #202124;
-      font-family: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      border-bottom: 1px solid #dadce0;
-      border-top: 4px solid #1e8e3e;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, #1e8e3e 0%, #1967d2 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 14px;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 16px;
-      font-weight: 600;
-      margin: 0;
-      line-height: 1.2;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: #5f6368;
-      margin: 2px 0 0;
-    }
-
-    .status-badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 12px;
-      background: #e6f4ea;
-      color: #137333;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .status-badge.is-disabled {
-      background: #f1f3f4;
-      color: #5f6368;
-    }
-
-    .content {
-      padding: 14px 16px 10px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px;
-      border: 1px solid #dadce0;
-      border-radius: 8px;
-      background: #f8f9fa;
-    }
-
-    .toggle-label {
-      font-size: 13.5px;
-      font-weight: 500;
-      color: #202124;
-    }
-
-    .toggle-desc {
-      font-size: 11.5px;
-      color: #5f6368;
-      margin-top: 2px;
-    }
-
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 44px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #bdc1c6;
-      border-radius: 24px;
-      transition: background-color 0.2s ease;
-    }
-
-    .slider::before {
-      content: '';
-      position: absolute;
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: #ffffff;
-      border-radius: 50%;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-      transition: transform 0.2s ease;
-    }
-
-    .switch input:checked + .slider {
-      background-color: #1967d2;
-    }
-
-    .switch input:focus-visible + .slider {
-      outline: 2px solid #1967d2;
-      outline-offset: 2px;
-    }
-
-    .switch input:checked + .slider::before {
-      transform: translateX(20px);
-    }
-
-    .sync-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .sync-card {
-      border: 1px solid #dadce0;
-      border-radius: 6px;
-      padding: 8px 6px;
-      text-align: center;
-      background: #ffffff;
-    }
-
-    .sync-count {
-      font-size: 15px;
-      font-weight: 600;
-      color: #1967d2;
-      line-height: 1.2;
-    }
-
-    .sync-label {
-      font-size: 10.5px;
-      color: #5f6368;
-      margin-top: 2px;
-    }
-
-    .footer {
-      padding: 8px 16px 12px;
-      font-size: 11px;
-      color: #5f6368;
-      text-align: center;
-    }
-  </style>
+  <title>TGC by EagleOS</title>
+  <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header class="header">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">E</div>
-      <div>
-        <h1 class="brand-title">EagleOS</h1>
-        <p class="brand-sub">Classroom theme for Toddle</p>
-      </div>
+  <header class="head">
+    <img class="logo" src="icons/icon128.png" alt="" width="40" height="40" />
+    <div class="head-text">
+      <h1>TGC</h1>
+      <a class="eagle-link" href="https://eagleos.zcombinator.club" target="_blank" rel="noopener noreferrer">by EagleOS</a>
     </div>
-    <span id="status-badge" class="status-badge">Active</span>
+    <label class="switch" title="Turn the Classroom look on or off">
+      <input type="checkbox" id="enabled" />
+      <span class="track"></span>
+      <span class="sr">Enabled</span>
+    </label>
   </header>
 
-  <main class="content">
-    <div class="toggle-row">
-      <div>
-        <label class="toggle-label" for="eagleos-toggle">Enable EagleOS</label>
-        <div class="toggle-desc">Google Classroom layout &amp; nav</div>
+  <main id="settings">
+    <section>
+      <h2>Theme</h2>
+      <div class="seg" data-key="theme">
+        <button data-value="auto">Auto</button>
+        <button data-value="light">Light</button>
+        <button data-value="dark">Dark</button>
       </div>
-      <label class="switch" aria-label="Toggle EagleOS">
-        <input type="checkbox" id="eagleos-toggle" checked />
-        <span class="slider"></span>
-      </label>
-    </div>
+    </section>
 
-    <div class="sync-grid" aria-label="Synced data summary">
-      <div class="sync-card">
-        <div class="sync-count" id="count-assignments">0</div>
-        <div class="sync-label">Assignments</div>
+    <section>
+      <h2>Accent</h2>
+      <div class="swatches" data-key="accent" role="radiogroup" aria-label="Accent color"></div>
+    </section>
+
+    <section>
+      <h2>Class cards</h2>
+      <div class="seg" data-key="cards">
+        <button data-value="color">Colored</button>
+        <button data-value="tint">Tinted</button>
+        <button data-value="plain">Plain</button>
       </div>
-      <div class="sync-card">
-        <div class="sync-count" id="count-assessments">0</div>
-        <div class="sync-label">Assessments</div>
+    </section>
+
+    <section>
+      <h2>Density</h2>
+      <div class="seg" data-key="density">
+        <button data-value="comfortable">Comfortable</button>
+        <button data-value="compact">Compact</button>
       </div>
-      <div class="sync-card">
-        <div class="sync-count" id="count-schedule">0</div>
-        <div class="sync-label">Classes</div>
+    </section>
+
+    <section>
+      <h2>Font</h2>
+      <div class="seg" data-key="font">
+        <button data-value="google">Google Sans</button>
+        <button data-value="toddle">Toddle default</button>
       </div>
-    </div>
+    </section>
   </main>
 
-  <footer class="footer">
-    Syncs from Toddle, Google Calendar &amp; PowerSchool
+  <footer class="foot">
+    <button id="reset" type="button">Reset to defaults</button>
+    <a href="https://eagleos.zcombinator.club" target="_blank" rel="noopener noreferrer">eagleos.zcombinator.club</a>
   </footer>
-
   <script src="popup.js"></script>
 </body>
 </html>
