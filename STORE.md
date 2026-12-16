@@ -17,10 +17,10 @@ TGC only changes how Toddle looks. It does not read, collect or send any of your
 
 **Privacy practices**
 - Single purpose: restyle the Toddle web app.
-- Permission `storage`: saves your appearance settings.
+- Permission `storage`: saves your appearance settings and a local cache of your class names so the drawer loads instantly. Never transmitted.
 - Host access `https://*.toddleapp.com/*`: required to apply the styles on Toddle.
 - No remote code, no analytics, no data collection or transmission.
 
 **Disclaimer:** Not affiliated with, endorsed by, or sponsored by Google or Toddle.
 
-**Assets still needed:** at least one 1280x800 screenshot, 440x280 small promo tile, hosted privacy policy URL (use https://eagleos.zcombinator.club if it has one).
+**Assets still needed:** 1280x800 screenshots (take them in Chrome with the extension on), a 440x280 small promo tile, and a privacy policy URL.
