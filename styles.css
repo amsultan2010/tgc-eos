@@ -1,0 +1,915 @@
+/* EagleOS V2 - Google Classroom Theme & Views for Toddle
+ * All rules are scoped to html.eagleos-enabled so toggling off restores Toddle cleanly.
+ */
+
+html.eagleos-enabled {
+  --eagleos-bg: #ffffff;
+  --eagleos-surface: #f8f9fa;
+  --eagleos-hover: #f1f3f4;
+  --eagleos-border: #dadce0;
+  --eagleos-text: #202124;
+  --eagleos-text-secondary: #5f6368;
+  --eagleos-blue: #1967d2;
+  --eagleos-blue-soft: #e8f0fe;
+  --eagleos-green: #1e8e3e;
+  --eagleos-purple: #7b1fa2;
+  --eagleos-purple-soft: #f3e8fd;
+  --eagleos-red: #d93025;
+  --eagleos-red-soft: #fce8e6;
+  --eagleos-font: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --eagleos-shadow-card: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  --eagleos-shadow-hover: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+  --eagleos-nav-height: 52px;
+  --eagleos-subnav-height: 44px;
+}
+
+html.eagleos-enabled,
+html.eagleos-enabled body {
+  background-color: var(--eagleos-bg) !important;
+  color: var(--eagleos-text);
+  font-family: var(--eagleos-font) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+html.eagleos-enabled #root {
+  padding-top: var(--eagleos-nav-height) !important;
+  background-color: var(--eagleos-bg) !important;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+html.eagleos-enabled.eagleos-in-class #root {
+  padding-top: calc(var(--eagleos-nav-height) + var(--eagleos-subnav-height)) !important;
+}
+
+html.eagleos-enabled [class*="LoginView__wrapper"],
+html.eagleos-enabled [class*="LoginView__mainContainer"],
+html.eagleos-enabled [class*="GqlWithLoader__container"] {
+  background-color: var(--eagleos-bg) !important;
+}
+
+/* Remove Announcements card from dashboard view without deleting DOM node */
+html.eagleos-enabled [data-eagleos-dashboard-announcement="true"] {
+  display: none !important;
+}
+
+/* Centered Sticky Top Menu Bar */
+#eagleos-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--eagleos-nav-height, 52px);
+  background: #ffffff;
+  border-bottom: 1px solid #dadce0;
+  z-index: 9990;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+  font-family: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+}
+
+#eagleos-navbar .eagleos-brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+#eagleos-navbar .eagleos-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  background: #e6f4ea;
+  color: #137333;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+#eagleos-navbar .eagleos-brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1e8e3e;
+}
+
+#eagleos-navbar .eagleos-nav-list {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#eagleos-navbar .eagleos-nav-list::-webkit-scrollbar {
+  display: none;
+}
+
+#eagleos-navbar .eagleos-nav-right {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#eagleos-navbar .eagleos-nav-btn {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #5f6368;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 16px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 6px 6px 0 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#eagleos-navbar .eagleos-nav-btn:hover {
+  background-color: #f1f3f4;
+  color: #202124;
+}
+
+#eagleos-navbar .eagleos-nav-btn:focus-visible {
+  outline: 2px solid #1967d2;
+  outline-offset: -2px;
+}
+
+#eagleos-navbar .eagleos-nav-btn.is-active {
+  color: #1967d2;
+  font-weight: 600;
+}
+
+#eagleos-navbar .eagleos-nav-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background-color: #1967d2;
+}
+
+#eagleos-navbar .eagleos-nav-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* Google Classroom Class Sub-Nav (Stream vs Course Plan) */
+#eagleos-class-tabs {
+  position: fixed;
+  top: var(--eagleos-nav-height, 52px);
+  left: 0;
+  right: 0;
+  height: var(--eagleos-subnav-height, 44px);
+  background: #ffffff;
+  border-bottom: 1px solid #dadce0;
+  z-index: 9985;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  font-family: var(--eagleos-font);
+}
+
+#eagleos-class-tabs .eagleos-subtab-btn {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #5f6368;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 0 20px;
+  height: 100%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#eagleos-class-tabs .eagleos-subtab-btn:hover {
+  background: #f1f3f4;
+  color: #202124;
+}
+
+#eagleos-class-tabs .eagleos-subtab-btn.is-active {
+  color: #1967d2;
+  font-weight: 600;
+}
+
+#eagleos-class-tabs .eagleos-subtab-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background-color: #1967d2;
+}
+
+/* Merged Course Plan Assignments Panel (Google Classroom Classwork Style) */
+#eagleos-course-assignments {
+  position: fixed;
+  top: calc(var(--eagleos-nav-height, 52px) + var(--eagleos-subnav-height, 44px) + 12px);
+  right: 20px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 120px);
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  box-shadow: var(--eagleos-shadow-card);
+  z-index: 9975;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--eagleos-font);
+}
+
+#eagleos-course-assignments.is-collapsed {
+  max-height: 46px;
+}
+
+.eagleos-cw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #dadce0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.eagleos-cw-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #202124;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eagleos-cw-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #e8f0fe;
+  color: #1967d2;
+}
+
+.eagleos-cw-list {
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+/* Full-Page EagleOS Overlay (Assignments / Calendar / Timetable) */
+#eagleos-view-overlay {
+  position: fixed;
+  top: var(--eagleos-nav-height, 52px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  z-index: 9980;
+  overflow-y: auto;
+  padding: 28px 24px 56px;
+  box-sizing: border-box;
+  font-family: var(--eagleos-font);
+  color: #202124;
+}
+
+.eagleos-page {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.eagleos-page-narrow {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.eagleos-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dadce0;
+}
+
+.eagleos-page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  color: #202124;
+  letter-spacing: -0.2px;
+}
+
+.eagleos-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #5f6368;
+}
+
+.eagleos-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.eagleos-input,
+.eagleos-select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202124;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.eagleos-input:focus,
+.eagleos-select:focus {
+  border-color: #1967d2;
+  box-shadow: 0 0 0 2px rgba(25, 103, 210, 0.14);
+}
+
+.eagleos-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #3c4043;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.eagleos-btn:hover {
+  background: #f8f9fa;
+  border-color: #c6c9ce;
+}
+
+.eagleos-btn-primary {
+  background: #1967d2;
+  border-color: #1967d2;
+  color: #ffffff;
+}
+
+.eagleos-btn-primary:hover {
+  background: #1557b0;
+  border-color: #1557b0;
+}
+
+.eagleos-pill-group {
+  display: inline-flex;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.eagleos-pill-btn {
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  background: #ffffff;
+  color: #5f6368;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.eagleos-pill-btn.is-active {
+  background: #e8f0fe;
+  color: #1967d2;
+  font-weight: 600;
+}
+
+/* Assignments Grouped by Class */
+.eagleos-class-group {
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.eagleos-class-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #dadce0;
+  border-top: 5px solid var(--group-accent, #1967d2);
+  background: #ffffff;
+}
+
+.eagleos-class-group-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #202124;
+}
+
+.eagleos-class-group-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: #5f6368;
+  background: #f1f3f4;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.eagleos-assign-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #f1f3f4;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.eagleos-assign-row:last-child {
+  border-bottom: none;
+}
+
+.eagleos-assign-row:hover {
+  background: #f8f9fa;
+}
+
+.eagleos-assign-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.eagleos-assign-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--group-accent, #1967d2);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.eagleos-assign-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #202124;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eagleos-assign-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: #5f6368;
+}
+
+.eagleos-status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f1f3f4;
+  color: #5f6368;
+}
+
+.eagleos-status-pill.is-done {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.eagleos-status-pill.is-overdue {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.eagleos-status-pill.is-todo {
+  background: #e8f0fe;
+  color: #1967d2;
+}
+
+/* Assessment Calendar Grid */
+.eagleos-cal-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.eagleos-cal-month-title {
+  font-size: 18px;
+  font-weight: 500;
+  color: #202124;
+  margin: 0;
+}
+
+.eagleos-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid #dadce0;
+  border-left: 1px solid #dadce0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.eagleos-cal-dow {
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #70757a;
+  text-transform: uppercase;
+  background: #f8f9fa;
+  border-right: 1px solid #dadce0;
+  border-bottom: 1px solid #dadce0;
+}
+
+.eagleos-cal-cell {
+  min-height: 110px;
+  padding: 6px;
+  background: #ffffff;
+  border-right: 1px solid #dadce0;
+  border-bottom: 1px solid #dadce0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eagleos-cal-cell.is-outside {
+  background: #f8f9fa;
+  color: #9aa0a6;
+}
+
+.eagleos-cal-daynum {
+  font-size: 12px;
+  font-weight: 500;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin-bottom: 2px;
+}
+
+.eagleos-cal-cell.is-today .eagleos-cal-daynum {
+  background: #1967d2;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.eagleos-cal-event {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #8e24aa;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Weekly Timetable Grid */
+.eagleos-tt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.eagleos-tt-col {
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.eagleos-tt-col.is-today {
+  border-color: #1967d2;
+  box-shadow: 0 0 0 1px #1967d2;
+}
+
+.eagleos-tt-dayhead {
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f8f9fa;
+  border-bottom: 1px solid #dadce0;
+  color: #202124;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eagleos-tt-col.is-today .eagleos-tt-dayhead {
+  background: #e8f0fe;
+  color: #1967d2;
+}
+
+.eagleos-tt-cards {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eagleos-tt-card {
+  padding: 10px 12px;
+  border: 1px solid #dadce0;
+  border-left: 4px solid var(--tt-accent, #1967d2);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.eagleos-tt-time {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1967d2;
+  margin-bottom: 4px;
+}
+
+.eagleos-tt-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #202124;
+  line-height: 1.3;
+}
+
+.eagleos-tt-meta {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #5f6368;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eagleos-tt-room {
+  background: #f1f3f4;
+  color: #3c4043;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.eagleos-empty {
+  padding: 36px 24px;
+  text-align: center;
+  border: 1px dashed #dadce0;
+  border-radius: 8px;
+  background: #f8f9fa;
+  color: #5f6368;
+}
+
+.eagleos-empty h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #202124;
+}
+
+.eagleos-empty p {
+  margin: 0 auto 16px;
+  max-width: 480px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Non-intrusive EagleOS Toast Hint */
+#eagleos-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: #323232;
+  color: #ffffff;
+  font-family: var(--eagleos-font);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 18px;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  z-index: 10000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+#eagleos-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Toddle Top Header Styling */
+html.eagleos-enabled [data-eagleos-header="true"],
+html.eagleos-enabled [class*="Header__container"],
+html.eagleos-enabled [class*="Header__header"] {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid var(--eagleos-border) !important;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.08) !important;
+}
+
+html.eagleos-enabled [data-eagleos-header="true"] button:hover,
+html.eagleos-enabled [class*="Header__"] button:hover {
+  background-color: var(--eagleos-hover) !important;
+}
+
+/* Quick-action ButtonCard Grid & Cards */
+html.eagleos-enabled [data-eagleos-button-grid="true"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+}
+
+html.eagleos-enabled [class*="ButtonCard__container"],
+html.eagleos-enabled [data-eagleos-button-card="true"] {
+  background-color: #ffffff !important;
+  border: 1px solid var(--eagleos-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease !important;
+  color: var(--eagleos-text) !important;
+}
+
+html.eagleos-enabled [class*="ButtonCard__container"]:hover,
+html.eagleos-enabled [data-eagleos-button-card="true"]:hover {
+  background-color: var(--eagleos-surface) !important;
+  border-color: var(--eagleos-blue) !important;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.15) !important;
+}
+
+/* Course Grid & Google Classroom Cards */
+html.eagleos-enabled [data-eagleos-course-grid="true"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+}
+
+html.eagleos-enabled [class*="ClassCardV2__container"],
+html.eagleos-enabled [data-eagleos-course-card="true"] {
+  --eagleos-card-accent: #1967d2;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 128px !important;
+  background-color: #ffffff !important;
+  border: 1px solid var(--eagleos-border) !important;
+  border-top: 8px solid var(--eagleos-card-accent) !important;
+  border-radius: 8px !important;
+  padding: 16px 18px !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease !important;
+}
+
+html.eagleos-enabled [class*="ClassCardV2__container"]:hover,
+html.eagleos-enabled [data-eagleos-course-card="true"]:hover {
+  box-shadow: var(--eagleos-shadow-hover) !important;
+  transform: translateY(-1px);
+}
+
+html.eagleos-enabled [data-eagleos-accent="0"] {
+  --eagleos-card-accent: #1e8e3e;
+}
+
+html.eagleos-enabled [data-eagleos-accent="1"] {
+  --eagleos-card-accent: #1967d2;
+}
+
+html.eagleos-enabled [data-eagleos-accent="2"] {
+  --eagleos-card-accent: #007b83;
+}
+
+html.eagleos-enabled [data-eagleos-accent="3"] {
+  --eagleos-card-accent: #e37400;
+}
+
+html.eagleos-enabled [data-eagleos-accent="4"] {
+  --eagleos-card-accent: #7b1fa2;
+}
+
+html.eagleos-enabled [data-eagleos-accent="5"] {
+  --eagleos-card-accent: #d93025;
+}
+
+/* Crisp typography & subtle inner card surfaces across Toddle pages */
+html.eagleos-enabled [class*="ClassCardV2__container"] *,
+html.eagleos-enabled [class*="ButtonCard__container"] * {
+  font-family: var(--eagleos-font) !important;
+}
+
+html.eagleos-enabled [role="tablist"] {
+  border-bottom: 1px solid var(--eagleos-border) !important;
+}
+
+html.eagleos-enabled [role="tab"][aria-selected="true"] {
+  color: var(--eagleos-blue) !important;
+  border-bottom-color: var(--eagleos-blue) !important;
+}
+
+/* Ensure modals, popovers, and toasts remain cleanly visible */
+html.eagleos-enabled [role="dialog"],
+html.eagleos-enabled .Toastify {
+  z-index: 10010 !important;
+}
+
+/* Subtle Google Classroom scrollbars */
+html.eagleos-enabled ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html.eagleos-enabled ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.eagleos-enabled ::-webkit-scrollbar-thumb {
+  background: #dadce0;
+  border-radius: 4px;
+}
+
+html.eagleos-enabled ::-webkit-scrollbar-thumb:hover {
+  background: #bdc1c6;
+}
+
+@media (max-width: 720px) {
+  #eagleos-navbar {
+    grid-template-columns: 1fr;
+    padding: 0 8px;
+  }
+
+  #eagleos-navbar .eagleos-brand,
+  #eagleos-navbar .eagleos-nav-right {
+    display: none;
+  }
+
+  #eagleos-navbar .eagleos-nav-list {
+    grid-column: 1;
+  }
+
+  #eagleos-navbar .eagleos-nav-btn {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  #eagleos-course-assignments {
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+}
