@@ -27,11 +27,17 @@
       "css": ["styles.css"],
       "js": ["content.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://*.toddleapp.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["fonts/GoogleSans.ttf"],
+      "resources": ["fonts/GoogleSans.ttf", "banners/*.jpg", "icons/icon48.png"],
       "matches": ["https://*.toddleapp.com/*"]
     }
   ]
