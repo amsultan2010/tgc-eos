@@ -4,7 +4,7 @@
   if (window.__tgcLoaded) return;
   window.__tgcLoaded = true;
 
-  const DEFAULTS = { enabled: true, theme: 'auto', accent: '#0b57d0', cards: 'color', density: 'comfortable', font: 'google' };
+  const DEFAULTS = { enabled: true, theme: 'auto', accent: '#0b57d0', cards: 'color', density: 'comfortable' };
   const ext = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id ? chrome : null;
   const asset = (p) => (ext ? ext.runtime.getURL(p) : `${window.__TGC_BASE__ || ''}${p}`);
   const root = document.documentElement;
@@ -85,7 +85,6 @@
     root.dataset.tgcTheme = settings.theme === 'auto' ? (darkMq.matches ? 'dark' : 'light') : settings.theme;
     root.dataset.tgcCards = settings.cards;
     root.dataset.tgcDensity = settings.density;
-    root.dataset.tgcFont = settings.font;
     root.toggleAttribute('data-tgc-accent-default', settings.accent.toLowerCase() === DEFAULTS.accent);
     root.style.setProperty('--tgc-accent', settings.accent);
     homeKey = '';
@@ -93,7 +92,15 @@
   }
 
   const face = document.createElement('style');
-  face.textContent = `@font-face{font-family:'Google Sans';src:url("${asset('fonts/GoogleSans.ttf')}") format('truetype');font-weight:100 900;font-display:swap}`;
+  // Classroom only ever renders Google Sans at 400 and 500 (plus 700 for bold rich text).
+  // Toddle asks for 500/600 in many places, so 451-650 resolves to a pinned Medium instance.
+  const faces = [
+    ['GoogleSans', '100 450', 'normal'], ['GoogleSans-Medium', '451 650', 'normal'], ['GoogleSans', '651 1000', 'normal'],
+    ['GoogleSans-Italic', '100 450', 'italic'], ['GoogleSans-Italic-Medium', '451 650', 'italic'], ['GoogleSans-Italic', '651 1000', 'italic']
+  ];
+  face.textContent = faces
+    .map(([f, w, st]) => `@font-face{font-family:'Google Sans';src:url("${asset(`fonts/${f}.woff2`)}") format('woff2');font-weight:${w};font-style:${st};font-display:swap}`)
+    .join('');
   root.appendChild(face);
 
   /* ---------- persistence ---------- */
@@ -340,7 +347,7 @@
     } else if (R.page === 'todos') {
       const order = Object.keys(TODO_TABS);
       items = tiers('todos')
-        .filter((t) => ['TODO', 'OVERDUE', 'COMPLETED', 'ALL'].includes(t.key) || (t.count && t.count !== '0'))
+        .filter((t) => ['TODO', 'OVERDUE', 'COMPLETED'].includes(t.key))
         .map((t) => ({ ...t, label: TODO_TABS[t.key] || t.label }))
         .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     }
@@ -367,8 +374,15 @@
       const name = courseName();
       const c = data.classes.find((x) => x.id === R.courseId);
       const t = theme(name);
-      key += name;
-      html = `<div class="tgc-banner" style="--c:${t.color};--img:url('${t.img}')"><div class="tgc-banner-text"><h1>${esc(name)}</h1>${c?.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
+      const now = Date.now();
+      const up = c ? data.deadlines.filter(forClass(c)).filter((d) => d.due && d.due >= now).sort((a, b) => a.due - b.due).slice(0, 3) : [];
+      key += name + JSON.stringify(up);
+      html = `<div class="tgc-banner" style="--c:${t.color};--img:url('${t.img}')"><div class="tgc-banner-text"><h1>${esc(name)}</h1>${c?.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>
+        <div class="tgc-stream-row"><aside class="tgc-upcoming">
+          <h2>Upcoming</h2>
+          ${up.length ? up.map((d) => `<a href="#" class="tgc-up-item" data-act="due:${d.i}"><small>${esc(dueLabel(d.due))}</small><span>${esc(d.title)}</span></a>`).join('') : '<p>Woohoo, no work due soon!</p>'}
+          <a href="#" class="tgc-link" data-act="todo">View all</a>
+        </aside></div>`;
     } else if (R.page === 'course' && R.tab === 'classroom') {
       subTiers = tiers('assignments');
       key += JSON.stringify(subTiers.map((t) => [t.key, t.count, t.active]));
@@ -575,7 +589,9 @@
     const el = e.target.closest('[data-act]');
     if (!el) return;
     const [a, arg] = el.dataset.act.split(':');
+    e.preventDefault();
     if (a === 'todo') go(`${R.base}/todos`);
+    if (a === 'due') act(el.dataset.act);
     if (a === 'cwpick') subTiers[+arg]?.el.click();
     ui.cwOpen = a === 'cwopen' ? !ui.cwOpen : false;
     renderSub();
@@ -597,6 +613,35 @@
     }
   });
 
+  /* ---------- Classroom wording and colors on Toddle's own nodes ---------- */
+  const STATUS = { Overdue: 'Missing', Pending: 'Assigned', Submitted: 'Turned in', 'Submitted late': 'Turned in late', Evaluated: 'Graded' };
+  const HEADINGS = { Overdue: 'Missing', Pending: 'Assigned' };
+  function retext(el, map) {
+    const t = [...el.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+    const v = t && map[t.nodeValue.trim()];
+    if (v) t.nodeValue = v;
+    return txt(el);
+  }
+  function decorate() {
+    $$('[class*="StudentAssignmentFeedItem__statusValue"], [class*="StudentAssignmentStatus__label"]').forEach((el) => {
+      el.dataset.tgcStatus = retext(el, STATUS);
+    });
+    $$('[class*="FeedList__heading"], [class*="FeedContainer__feedGroupDateText"]').forEach((el) => retext(el, HEADINGS));
+    const courseColor = R.page === 'course' ? theme(courseName()).color : '';
+    root.style.setProperty('--tgc-course', courseColor || 'var(--p)');
+    $$('[class*="StudentAssignmentFeedItem__feedItem"]:not([data-tgc-c])').forEach((row) => {
+      const cls = txt($('[class*="StudentAssignmentFeedItem__subText"]', row)).split(/\s*[•·]\s*/)[0];
+      const c = courseColor || (cls && data.classes.some((x) => x.name === cls || stripNum(x.sub) === cls.toLowerCase()) ? theme(cls).color : '');
+      row.dataset.tgcC = '1';
+      if (c) row.style.setProperty('--c', c);
+    });
+    const status = $('[class*="StudentAssignmentStatus__label"]');
+    const resp = $('[class*="StudentAssignmentV2__responsesContainer"]');
+    if (resp) resp.dataset.tgcStatus = status ? txt(status) : '';
+    const preview = $('[class*="FeedAndPreviewWrapper__mainContent"]');
+    root.toggleAttribute('data-tgc-preview', !!preview && !/No announcement selected/i.test(preview.textContent));
+  }
+
   /* ---------- main loop ---------- */
   let lastPath = '';
   function sync() {
@@ -604,6 +649,7 @@
       root.removeAttribute('data-tgc-shell');
       return;
     }
+    if (window.top !== window) return;
     const prev = R;
     R = readRoute();
     if (R.page === 'none') {
@@ -630,6 +676,7 @@
       if (JSON.stringify([data.classes, data.deadlines, data.links, data.user]) !== before) saveData();
       renderHome();
     }
+    decorate();
     renderDrawer();
     renderTop();
     renderTabs();

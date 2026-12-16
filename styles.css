@@ -22,7 +22,7 @@ html[data-tgc] {
   --pc: color-mix(in srgb, var(--p) 22%, #fff);
   --opc: color-mix(in srgb, var(--p) 50%, #000);
   --g-err: #b3261e;
-  --g-font: 'Google Sans', Roboto, Arial, sans-serif;
+  --g-font: 'Google Sans', sans-serif;
   --g-e1: 0 1px 2px 0 rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
   --g-e2: 0 1px 2px 0 rgba(60, 64, 67, .3), 0 2px 6px 2px rgba(60, 64, 67, .15);
   --g-e3: 0 4px 4px 0 rgba(60, 64, 67, .3), 0 8px 12px 6px rgba(60, 64, 67, .15);
@@ -94,19 +94,31 @@ html[data-tgc][data-tgc-theme='dark'] {
 }
 
 /* =========================================================
-   Typography: Google Sans everywhere, Classroom weights
+   Typography: Google Sans only, Classroom weight & size scale
    ========================================================= */
-html[data-tgc][data-tgc-font='google'] body,
-html[data-tgc][data-tgc-font='google'] body *:not([class*='icon-']):not([class^='ML__']):not([class*=' ML__']):not(code):not(pre),
+html[data-tgc] {
+  --font-weight-body: 400;
+  --font-weight-label: 500;
+  --font-weight-heading: 400;
+  --font-weight-emphasis: 500;
+}
+html[data-tgc],
+html[data-tgc] body,
+html[data-tgc] body *:not([class*='icomoon']):not([class^='ML__']):not([class*=' ML__']):not(.katex):not(.katex *),
 html[data-tgc] #tgc-shell,
 html[data-tgc] #tgc-shell * {
   font-family: var(--g-font) !important;
   font-optical-sizing: auto;
 }
-html[data-tgc] body { -webkit-font-smoothing: antialiased; color: var(--g-text); }
+html[data-tgc] body { -webkit-font-smoothing: antialiased; color: var(--g-text); font-weight: 400; }
+html[data-tgc] [class*='text-body'] { font-weight: 400 !important; }
 html[data-tgc] .font-demibold,
+html[data-tgc] .font-semibold,
+html[data-tgc] [class*='text-label'],
+html[data-tgc] [class*='text-subtitle'] { font-weight: 500 !important; }
 html[data-tgc] .font-bold,
-html[data-tgc] [class*='text-label'] { font-weight: 500 !important; }
+html[data-tgc] [class*='customRichText'] strong,
+html[data-tgc] [class*='customRichText'] b { font-weight: 700 !important; }
 html[data-tgc] h1, html[data-tgc] h2, html[data-tgc] h3, html[data-tgc] h4, html[data-tgc] h5, html[data-tgc] h6,
 html[data-tgc] [class*='text-heading'], html[data-tgc] [class*='text-display'], html[data-tgc] [class*='text-title'] { font-weight: 400 !important; }
 
@@ -576,6 +588,27 @@ html[data-tgc][data-tgc-page='course'] #tgc-sub .tgc-banner { width: calc(100% -
 .tgc-banner h1 { margin: 0; font-size: 36px; line-height: 44px; font-weight: 400 !important; color: #fff; }
 .tgc-banner p { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 400; opacity: .92; }
 
+.tgc-stream-row {
+  max-width: 1000px;
+  width: calc(100% - 48px);
+  margin: 24px auto 0;
+}
+.tgc-upcoming {
+  width: 220px;
+  padding: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  background: var(--g-surface);
+}
+.tgc-upcoming h2 { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 500 !important; color: var(--g-text); }
+.tgc-upcoming p { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--g-text-2); }
+.tgc-upcoming .tgc-link { display: block; text-align: right; }
+.tgc-up-item { display: flex; flex-direction: column; margin-bottom: 12px; text-decoration: none; color: var(--g-text); }
+.tgc-up-item small { font-size: 12px; line-height: 16px; color: var(--g-text-2); }
+.tgc-up-item span { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tgc-up-item:hover span { text-decoration: underline; }
+
 .tgc-cw-bar { display: flex; align-items: center; gap: 16px; max-width: 1000px; margin: 0 auto; padding: 24px 24px 8px; box-sizing: border-box; }
 .tgc-field { position: relative; display: block; width: 335px; max-width: 100%; }
 .tgc-field-label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background: var(--g-surface); color: var(--g-text-2); font-size: 12px; line-height: 16px; }
@@ -731,7 +764,12 @@ html[data-tgc] [class*='StudentAssignmentFeedItem__infoContainer'] { gap: 16px; 
 html[data-tgc] [class*='StudentAssignmentFeedItem__assessmentName'] { font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; color: var(--g-text) !important; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__subText'] { font-size: 12px !important; color: var(--g-text-2) !important; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusLabel'] { display: none !important; }
-html[data-tgc] [class*='StudentAssignmentFeedItem__statusValue'] { font-size: 12px !important; letter-spacing: .1px; }
+html[data-tgc] [class*='StudentAssignmentFeedItem__statusValue'] { font-size: 12px !important; font-weight: 500 !important; letter-spacing: .1px; color: var(--g-text-2) !important; }
+html[data-tgc] [data-tgc-status='Missing'] { color: var(--g-err) !important; }
+html[data-tgc] [data-tgc-status='Turned in'],
+html[data-tgc] [data-tgc-status='Graded'] { color: #146c2e !important; }
+html[data-tgc][data-tgc-theme='dark'] [data-tgc-status='Turned in'],
+html[data-tgc][data-tgc-theme='dark'] [data-tgc-status='Graded'] { color: #6dd58c !important; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__status___'],
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusWrapper'] { background: transparent !important; border: 0 !important; padding: 0 !important; }
 
@@ -742,7 +780,7 @@ html[data-tgc] [class*='ConsolidatedDeadlinesWidget__item'] [class*='AssessmentI
   width: 36px !important;
   height: 36px !important;
   border-radius: 50% !important;
-  background: var(--p) !important;
+  background: var(--c, var(--tgc-course, var(--p))) !important;
   color: transparent !important;
   font-size: 0 !important;
 }
@@ -780,6 +818,8 @@ html[data-tgc] [class*='AnnouncementItem__container'] {
 html[data-tgc] [class*='AnnouncementItem__container']:hover { box-shadow: var(--g-e1) !important; }
 html[data-tgc] [class*='AnnouncementFeed__container'] { background: transparent !important; padding: 16px !important; }
 html[data-tgc] [class*='FeedAndPreviewWrapper__feedPanel'] { background: var(--g-surface) !important; }
+html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__mainContent'] { display: none !important; }
+html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__feedPanel'] { width: 100% !important; max-width: none !important; border-right: 0 !important; }
 html[data-tgc][data-tgc-shell] [class*='Announcements__flexContainer'] {
   max-width: 1000px;
   width: calc(100% - 48px) !important;

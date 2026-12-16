@@ -1,4 +1,4 @@
-const DEFAULTS = { enabled: true, theme: 'auto', accent: '#0b57d0', cards: 'color', density: 'comfortable', font: 'google' };
+const DEFAULTS = { enabled: true, theme: 'auto', accent: '#0b57d0', cards: 'color', density: 'comfortable' };
 const ACCENTS = ['#0b57d0', '#1e8e3e', '#00687c', '#e37400', '#8430ce', '#c5221f'];
 
 const $ = (s) => document.querySelector(s);
