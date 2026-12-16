@@ -864,3 +864,9 @@ html[data-tgc][data-tgc-density='compact'] [class*='StudentAssignmentFeedItem__f
 @media (prefers-reduced-motion: reduce) {
   html[data-tgc] #tgc-shell *, html[data-tgc] #root { transition: none !important; animation: none !important; }
 }
+
+/* Dark: separate home panels from the shell, and neutralize hard-coded black text in rich text */
+html[data-tgc][data-tgc-theme='dark'] .tgc-due,
+html[data-tgc][data-tgc-theme='dark'] .tgc-classes { box-shadow: inset 0 0 0 1px var(--g-line-soft); }
+html[data-tgc][data-tgc-theme='dark'] [class*='customRichText'] :is([style*='color: rgb(0, 0, 0)'], [style*='color:#000'], [style*='color: #000'], [style*='color: black'], [style*='color: rgb(33, 33, 33)'], [style*='color: rgb(51, 51, 51)'], font[color='#000000']) { color: var(--g-text) !important; }
+html[data-tgc][data-tgc-theme='dark'] [class*='customRichText'] [style*='background-color: rgb(255, 255, 255)'] { background-color: transparent !important; }
