@@ -878,32 +878,81 @@ html[data-tgc] [data-test-id^='courseFlow-outlineItem-'] { border-radius: 0 9999
 html[data-tgc] [class*='MyCalendar__filterSideBarContainer'],
 html[data-tgc] [class*='FilterSideBar__container'] { background: var(--g-surface) !important; border-right: 1px solid var(--g-line-soft) !important; }
 
-/* Assignment detail (full-screen Toddle modal) → Classroom assignment view */
-html[data-tgc] [class*='UIModal__fullScreenModalContent'] { background: var(--g-surface) !important; }
-html[data-tgc] [class*='StudentAssignmentV2__container'] { background: var(--g-surface) !important; }
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] { border-bottom: 1px solid var(--p) !important; padding-bottom: 16px !important; }
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h1,
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h2,
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h3,
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h4 { font-size: 32px !important; line-height: 40px !important; color: var(--p) !important; font-weight: 400 !important; }
-html[data-tgc] [class*='StudentAssignmentStatus__container'] {
-  border: 0 !important;
-  box-shadow: none !important;
+/* Assignment detail (Toddle full-screen modal) → Classroom assignment page inside the shell */
+html[data-tgc][data-tgc-shell] .ReactModal__Overlay:has([class*='StudentAssignmentV2__container']) {
+  inset: var(--tgc-top) 0 0 var(--tgc-dw) !important;
+  width: calc(100vw - var(--tgc-dw)) !important;
+  height: calc(100vh - var(--tgc-top)) !important;
+  z-index: 25 !important;
   background: transparent !important;
-  padding: 0 !important;
+  transition: left .2s var(--ease);
 }
-html[data-tgc] [class*='StudentAssignmentV2__responsesContainer'] {
-  align-self: flex-start;
-  padding: 16px !important;
-  border: 1px solid var(--g-line) !important;
-  border-radius: 8px !important;
-  box-shadow: var(--g-e1) !important;
+html[data-tgc][data-tgc-shell] .ReactModal__Content:has([class*='StudentAssignmentV2__container']) {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 16px 0 0 0 !important;
+  box-shadow: none !important;
   background: var(--g-surface) !important;
 }
-html[data-tgc] [class*='StudentAssignmentSubmission__submissionContainer'] { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
-html[data-tgc] [class*='StudentAssignmentSubmission__responseTitle'] { font-size: 22px !important; line-height: 28px !important; font-weight: 400 !important; color: var(--g-text) !important; }
-html[data-tgc] [class*='StudentAssignmentV2__container'] > header { height: 64px; border-bottom: 1px solid var(--g-line) !important; background: var(--g-bg) !important; }
+html[data-tgc] [class*='UIModal__fullScreenModalContent'],
+html[data-tgc] [class*='StudentAssignmentV2__container'] { background: var(--g-surface) !important; }
+html[data-tgc] [class*='StudentAssignmentV2__container'] > header { height: 56px; padding: 0 16px; border: 0 !important; background: transparent !important; }
 html[data-tgc] [class*='StudentAssignmentV2__container'] > header button { border-radius: 9999px !important; }
+html[data-tgc] [class*='UIModal__childrenContainer'],
+html[data-tgc] [class*='UIModal__modalChildren'],
+html[data-tgc] [class*='StudentClassRoomDetails__container'],
+html[data-tgc] [class*='StudentAssignmentV2__container'],
+html[data-tgc] [class*='StudentAssignmentV2__innerContainer'] { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; padding-top: 0 !important; box-sizing: border-box; }
+html[data-tgc] [class*='StudentAssignmentV2__container'] { height: 100% !important; overflow-y: auto; }
+html[data-tgc] [class*='StudentAssignmentV2__bodyContainer'] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 850px) 272px;
+  justify-content: center;
+  align-items: start;
+  gap: 24px;
+  padding: 8px 40px 40px !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+}
+html[data-tgc] [class*='StudentAssignmentV2__instructionsContainer'],
+html[data-tgc] [class*='StudentAssignmentV2__responsesContainer'] { position: static !important; width: auto !important; max-width: none !important; min-width: 0; margin: 0 !important; }
+@media (max-width: 1100px) { html[data-tgc] [class*='StudentAssignmentV2__bodyContainer'] { grid-template-columns: minmax(0, 1fr); } }
+
+html[data-tgc] [class*='StudentAssignmentV2__instructionsContainer'] { padding: 0 !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] { margin: 0 0 16px; padding-top: 0 !important; padding: 0 0 16px !important; border-bottom: 1px solid var(--g-line) !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__innerContainer'] { display: flex; align-items: flex-start; gap: 16px; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] [class*='AssessmentIcon__flex'] > span { width: 40px !important; height: 40px !important; background: var(--pc) !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] [class*='AssessmentIcon__flex'] > span::after { inset: 10px; background: var(--opc); }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] :is(h1, h2, h3, h4) { margin: 0; font-size: 28px !important; line-height: 40px !important; color: var(--g-text) !important; font-weight: 400 !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__basicDetails'] { color: var(--g-text-2); }
+html[data-tgc] [class*='StudentAssignmentStatus__container'] { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; margin: 0 0 16px; }
+html[data-tgc] [class*='StudentAssignmentInstructions__container'] [class*='customRichText'] { font-size: 14px; line-height: 20px; }
+
+/* "Your work" card */
+html[data-tgc] [class*='StudentAssignmentV2__responsesContainer'] {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  background: var(--g-c2) !important;
+  box-sizing: border-box;
+}
+html[data-tgc] [class*='StudentAssignmentResponse__responseContainer'],
+html[data-tgc] [class*='StudentAssignmentResponse__responseItem'] { display: flex; flex-direction: column; gap: 12px; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-tgc] [class*='StudentAssignmentResponse__responseContainer'] { gap: 12px; }
+html[data-tgc] [class*='StudentAssignmentSubmission__submissionContainer'],
+html[data-tgc] [class*='StudentAssignmentSubmission__textResponseContainer'] { display: flex; flex-direction: column; gap: 12px; border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+html[data-tgc] [class*='StudentAssignmentSubmission__responseTitle'] { margin: 0; font-size: 16px !important; line-height: 24px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='StudentAssignmentSubmission__textResponseContainer'] textarea { box-sizing: border-box; width: 100%; min-height: 96px; padding: 12px !important; border: 1px solid var(--g-line) !important; border-radius: 12px; background: var(--g-surface) !important; font-size: 14px; resize: vertical; }
+html[data-tgc] [class*='AddStudentWork__attachmentsWrapper'] { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 !important; padding: 0 !important; }
+html[data-tgc] [class*='AddStudentWork__attachmentsWrapper'] > *, html[data-tgc] [class*='DropzoneComponent__dropzoneContainer'], html[data-tgc] [class*='DropzoneComponent__dropZone'], html[data-tgc] [class*='AttachmentItem__dropdownContainer'] { margin: 0 !important; padding: 0 !important; width: auto; }
+html[data-tgc] [class*='AttachmentItem__container'],
+html[data-tgc] [class*='AttachmentItem__moreOptionContainer'] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--g-line) !important; border-radius: 9999px !important; background: var(--g-surface) !important; color: var(--p); font-size: 14px; font-weight: 500; box-shadow: none !important; }
+html[data-tgc] [class*='AttachmentItem__moreOptionContainer'] { width: 40px; padding: 0; }
+html[data-tgc] [class*='StudentAssignmentResponseFooter__container'] { padding: 0 !important; margin: 0 !important; width: 100%; }
+html[data-tgc] [class*='StudentAssignmentResponseFooter__container'] button { width: 100%; height: 40px; }
 html[data-tgc] [class*='StudentAssignmentV2__container'] input[type='file'] { opacity: 0 !important; }
 html[data-tgc] [data-test-id*='markAsDone'] { background: var(--p) !important; border-color: var(--p) !important; color: #fff !important; }
 html[data-tgc][data-tgc-theme='dark'] [data-test-id*='markAsDone'] { color: #062e6f !important; }
