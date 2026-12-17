@@ -578,26 +578,26 @@ html[data-tgc][data-tgc-cards='plain'] .tgc-card-head { background: var(--c); }
 #tgc-sub { position: relative; z-index: 2; }
 .tgc-banner {
   position: relative;
-  max-width: 1000px;
-  height: 240px;
+  max-width: 850px;
+  height: 220px;
   margin: 24px auto 0;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   background: var(--c) var(--img) right center / cover no-repeat;
   color: #fff;
 }
 html[data-tgc][data-tgc-page='course'] #tgc-sub .tgc-banner { width: calc(100% - 48px); }
-.tgc-banner-text { position: absolute; left: 24px; right: 40%; bottom: 20px; }
-.tgc-banner h1 { margin: 0; font-size: 36px; line-height: 44px; font-weight: 400 !important; color: #fff; }
-.tgc-banner p { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 400; opacity: .92; }
+.tgc-banner-text { position: absolute; top: 24px; left: 24px; right: 40%; }
+.tgc-banner h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 400 !important; color: #fff; }
+.tgc-banner p { margin: 2px 0 0; font-size: 20px; line-height: 28px; font-weight: 400; opacity: .92; }
 
-.tgc-stream-row {
-  max-width: 1000px;
-  width: calc(100% - 48px);
-  margin: 24px auto 0;
-}
+/* Stream: Upcoming sits in a 180px left rail, the Toddle feed fills the right column */
+.tgc-stream-row { position: relative; max-width: 850px; width: calc(100% - 48px); height: 0; margin: 0 auto; }
 .tgc-upcoming {
-  width: 220px;
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 180px;
   padding: 16px;
   box-sizing: border-box;
   border: 1px solid var(--g-line);
@@ -605,8 +605,12 @@ html[data-tgc][data-tgc-page='course'] #tgc-sub .tgc-banner { width: calc(100% -
   background: var(--g-surface);
 }
 .tgc-upcoming h2 { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 500 !important; color: var(--g-text); }
-.tgc-upcoming p { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--g-text-2); }
+.tgc-upcoming p { margin: 0 0 16px; font-size: 12px; line-height: 16px; color: var(--g-text-2); }
 .tgc-upcoming .tgc-link { display: block; text-align: right; }
+@media (max-width: 1000px) {
+  .tgc-stream-row { height: auto; margin-top: 16px; }
+  .tgc-upcoming { position: static; width: 100%; }
+}
 .tgc-up-item { display: flex; flex-direction: column; margin-bottom: 12px; text-decoration: none; color: var(--g-text); }
 .tgc-up-item small { font-size: 12px; line-height: 16px; color: var(--g-text-2); }
 .tgc-up-item span { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -809,29 +813,57 @@ html[data-tgc] [data-test-id*='markAsDone'],
 html[data-tgc] [data-test-id*='createpost'],
 html[data-tgc] .ant-btn { border-radius: 9999px !important; font-weight: 500 !important; letter-spacing: .1px; }
 
-/* Announcements (Stream): posts as Classroom stream cards */
-html[data-tgc] [class*='AnnouncementItem__container'] {
-  margin: 0 0 12px !important;
-  border: 1px solid var(--g-line) !important;
-  border-radius: 8px !important;
-  background: var(--g-surface) !important;
-  box-shadow: none !important;
-  transition: box-shadow .2s;
+/* Announcements (Stream): right column next to Upcoming */
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='CourseDetails__content'] header {
+  width: calc(100% - 48px);
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 24px 0 0 204px;
+  box-sizing: border-box;
+  border: 0 !important;
+  background: transparent !important;
+  justify-content: flex-start;
 }
-html[data-tgc] [class*='AnnouncementItem__container']:hover { box-shadow: var(--g-e1) !important; }
-html[data-tgc] [class*='AnnouncementFeed__container'] { background: transparent !important; padding: 16px !important; }
-html[data-tgc] [class*='FeedAndPreviewWrapper__feedPanel'] { background: var(--g-surface) !important; }
-html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__mainContent'] { display: none !important; }
-html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__feedPanel'] { width: 100% !important; max-width: none !important; border-right: 0 !important; }
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='CourseDetails__content'] header > * { flex: 1; min-width: 0; }
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='Header__rightContainer'],
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='SearchAnnouncement__searchContainer'] { width: 100%; }
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='SearchAnnouncement__searchContainer'] > div > div {
+  height: 48px;
+  border: 0 !important;
+  border-radius: 9999px;
+  background: var(--g-c1) !important;
+}
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='SearchAnnouncement__searchContainer'] input { background: transparent !important; font-size: 14px; }
 html[data-tgc][data-tgc-shell] [class*='Announcements__flexContainer'] {
-  max-width: 1000px;
   width: calc(100% - 48px) !important;
-  margin: 0 auto 24px !important;
-  border: 1px solid var(--g-line) !important;
-  border-radius: 12px !important;
-  overflow: hidden;
+  max-width: 850px;
+  margin: 16px auto 24px !important;
+  padding-left: 204px;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible;
 }
-html[data-tgc][data-tgc-shell] [class*='CourseDetails__content'] > div > header { max-width: 1000px; width: calc(100% - 48px); margin: 0 auto; border: 0 !important; }
+html[data-tgc] [class*='FeedAndPreviewWrapper__feedPanel'] { background: transparent !important; width: 100% !important; max-width: none !important; border: 0 !important; }
+html[data-tgc] [class*='InClassAnnouncementHeader__headerWrapper'] { padding: 0 0 8px !important; border: 0 !important; background: transparent !important; }
+html[data-tgc] [class*='AnnouncementFeed__container'] { background: transparent !important; padding: 0 !important; }
+html[data-tgc] [class*='AnnouncementFeed__innerContainer'],
+html[data-tgc] [class*='AnnouncementFeed__listContainer'] { width: 100% !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box; overflow-x: hidden; }
+html[data-tgc] [class*='AnnouncementFeed__listContainer'] > li { list-style: none; }
+html[data-tgc] [class*='AnnouncementItem__container'] {
+  margin: 0 0 8px !important;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--g-c1) !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  transition: background-color .15s;
+}
+html[data-tgc] [class*='AnnouncementItem__container']:hover { background: var(--g-c2) !important; }
+html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__mainContent'] { display: none !important; }
 html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='CourseDetails__content'] { height: calc(100vh - var(--tgc-top) - var(--tgc-tabsh)) !important; }
 
 /* Course plan */
