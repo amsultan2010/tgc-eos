@@ -960,6 +960,66 @@ html[data-tgc] [class*='StudentAssignmentV2__container'] input[type='file'] { op
 html[data-tgc] [data-test-id*='markAsDone'] { background: var(--p) !important; border-color: var(--p) !important; color: #fff !important; }
 html[data-tgc][data-tgc-theme='dark'] [data-test-id*='markAsDone'] { color: #062e6f !important; }
 
+/* ---------- Course plan: Classroom topic list ---------- */
+html[data-tgc] [class*='CoursePlan__contentContainer'],
+html[data-tgc] [class*='CourseFlow__container'] { background: var(--g-surface) !important; }
+html[data-tgc] [class*='TopHeader__container'] { min-height: 56px; padding: 0 24px !important; }
+html[data-tgc] [class*='TopHeader__container'] h6 { font-size: 22px !important; line-height: 28px !important; font-weight: 400 !important; }
+html[data-tgc] [class*='CourseFlow__filterHeaderContainer'], html[data-tgc] [class*='FilterHeader__container'] { padding: 16px 24px 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-tgc] [class*='FilterHeader__searchInputContainer'] > div, html[data-tgc] [class*='FilterHeader__leftContainer'] > div > div { height: 40px; border: 1px solid var(--g-line) !important; border-radius: 4px !important; background: transparent !important; }
+html[data-tgc] [class*='Outline__outlineContainer'] { padding: 8px 0 !important; background: var(--g-surface) !important; border-right: 0 !important; }
+html[data-tgc] [class*='Outline__outlineHeaderContainer'], html[data-tgc] [class*='Outline__titleContainer'] { padding: 8px 24px !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: .1px; text-transform: none !important; color: var(--g-text) !important; }
+html[data-tgc] [data-test-id^='courseFlow-outlineItem-'] { min-height: 40px; margin: 0 8px 0 0 !important; padding: 0 16px 0 24px !important; border-radius: 0 9999px 9999px 0 !important; font-size: 14px; font-weight: 500; }
+html[data-tgc] [data-test-id^='courseFlow-outlineItem-']:hover { background: var(--g-hover) !important; }
+html[data-tgc] [data-test-id^='courseFlow-outlineItem-'][class*='active'], html[data-tgc] [data-test-id^='courseFlow-outlineItem-'][aria-current] { background: var(--pc) !important; color: var(--opc) !important; }
+html[data-tgc] [class*='AccordionItem__accordionContentContainer'] { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--g-line) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; transition: background-color .15s; }
+html[data-tgc] [class*='AccordionItem__accordionContentContainer']:hover { background: var(--g-c1) !important; border-radius: 12px !important; border-bottom-color: transparent !important; }
+html[data-tgc] [class*='AccordionContent__container'] { padding: 8px 16px !important; background: transparent !important; border: 0 !important; }
+html[data-tgc] [class*='AccordionContent__cardLabel'] { font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AccordionContent__subtitle'], html[data-tgc] [class*='NestedAccordionHelpers__truncatedSubtitleText'] { font-size: 12px !important; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='AccordionItem__toggleButton'] { border: 0 !important; background: transparent !important; border-radius: 50% !important; }
+html[data-tgc] [class*='AccordionContent__accordionStatus'] { border-radius: 9999px !important; background: var(--g-c1) !important; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='ResourceImagePlaceHolder__imageContainer'] { border-radius: 50% !important; background: var(--g-c1) !important; }
+/* Flow / Card switch → Material segmented button */
+html[data-tgc] [role='tablist']:not(.tgc-tablist), html[data-tgc] [class*='FilterHeader__studentViewContainer'] [role='group'] { border-radius: 9999px !important; border: 1px solid var(--g-line) !important; padding: 0 !important; overflow: hidden; background: transparent !important; }
+html[data-tgc] [role='tablist']:not(.tgc-tablist) > * { border-radius: 0 !important; height: 40px; padding: 0 16px; font-size: 14px; font-weight: 500; background: transparent !important; color: var(--g-text) !important; }
+html[data-tgc] [role='tablist']:not(.tgc-tablist) > [aria-selected='true'] { background: var(--pc) !important; color: var(--opc) !important; }
+
+/* ---------- Calendar: Google-style toolbar and agenda ---------- */
+html[data-tgc] [class*='MyCalendar__container'] { background: var(--g-surface) !important; }
+html[data-tgc] [class*='MyCalendar__container'] [class*='Header__container'] { min-height: 64px; padding: 0 16px !important; border-bottom: 0 !important; }
+html[data-tgc] [class*='Header__title'] { font-size: 22px !important; line-height: 28px !important; font-weight: 400 !important; }
+html[data-tgc] [class*='MyCalendar__container'] [class*='Header__container'] button { border-radius: 9999px !important; border: 1px solid var(--g-line) !important; background: transparent !important; color: var(--g-text) !important; font-size: 14px; font-weight: 500; box-shadow: none !important; }
+html[data-tgc] [class*='MyCalendar__container'] [class*='Header__container'] button:hover { background: var(--g-hover) !important; }
+html[data-tgc] [class*='Header__dateSwitcherContainer'] button { width: 40px; height: 40px; padding: 0; border: 0 !important; }
+html[data-tgc] [class*='ButtonDropdown__buttonComponent'] { border-radius: 9999px !important; }
+html[data-tgc] [class*='FilterSideBar__container'] { padding: 8px 16px !important; background: var(--g-surface) !important; border-right: 0 !important; }
+html[data-tgc] [class*='FilterSideBar__classSelectorContainer'] > *, html[data-tgc] [class*='FilterSideBar__classSelectorParentV2'] > div { border-radius: 4px !important; border-color: var(--g-line) !important; }
+html[data-tgc] [class*='FilterSideBar__label'] { font-size: 14px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AgendaView__agendaContainer'] { padding: 0 24px 24px; background: transparent !important; }
+html[data-tgc] [class*='AgendaView__agendaItem___'] { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--g-line) !important; border-radius: 0 !important; background: transparent !important; transition: background-color .15s; }
+html[data-tgc] [class*='AgendaView__agendaItem___']:hover { background: var(--g-c1) !important; border-radius: 12px !important; border-bottom-color: transparent !important; }
+html[data-tgc] [class*='AgendaView__agendaItemDate___'] { font-size: 14px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AgendaView__agendaItemEventTime___'], html[data-tgc] [class*='AgendaView__secondaryText'], html[data-tgc] [class*='AgendaView__durationText'] { font-size: 12px !important; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='AgendaView__agendaItemEvent___'] { font-size: 14px !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AgendaView__todayDot'] { background: var(--p) !important; }
+html[data-tgc] [class*='CalendarBody__container'] { background: transparent !important; }
+html[data-tgc] [class*='CalendarBody__container'] [class*='event'] { border-radius: 8px !important; }
+
+/* ---------- Everything else (profile, notification settings, tables, inputs, tabs) ---------- */
+html[data-tgc] input:not([type]), html[data-tgc] input[type='text'], html[data-tgc] input[type='email'], html[data-tgc] input[type='password'], html[data-tgc] input[type='number'], html[data-tgc] textarea, html[data-tgc] .ant-input, html[data-tgc] .ant-select-selector { border-radius: 4px !important; border-color: var(--g-line) !important; }
+html[data-tgc] input:focus-visible, html[data-tgc] textarea:focus-visible { outline: 2px solid var(--p) !important; outline-offset: -1px; }
+html[data-tgc] button[class*='bg-surface-primary-enabled'][class*='border'], html[data-tgc] button[class*='border-primary'] { border-radius: 9999px !important; }
+html[data-tgc] .ant-switch-checked { background: var(--p) !important; }
+html[data-tgc] .ant-checkbox-checked .ant-checkbox-inner, html[data-tgc] .ant-radio-checked .ant-radio-inner { background-color: var(--p) !important; border-color: var(--p) !important; }
+html[data-tgc] .ant-tabs-ink-bar { background: var(--p) !important; height: 3px !important; border-radius: 3px 3px 0 0; }
+html[data-tgc] .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--p) !important; }
+html[data-tgc] .ant-tooltip-inner { border-radius: 4px; background: #444746; font-size: 12px; }
+html[data-tgc] .ant-table, html[data-tgc] .ant-table-thead > tr > th { background: transparent !important; }
+html[data-tgc] .ant-table-tbody > tr > td { border-bottom: 1px solid var(--g-line) !important; }
+html[data-tgc] .ant-table-tbody > tr:hover > td { background: var(--g-c1) !important; }
+html[data-tgc][data-tgc-page='settings'] #root, html[data-tgc][data-tgc-page='profile'] #root, html[data-tgc][data-tgc-page='announcements'] #root { background: var(--g-surface); }
+
 /* Menus, dialogs and popovers */
 html[data-tgc] .ant-dropdown-menu,
 html[data-tgc] [role='menu']:not(#tgc-menu) {
