@@ -780,6 +780,9 @@ html[data-tgc][data-tgc-theme='dark'] [data-tgc-status='Graded'] { color: #6dd58
 html[data-tgc] [class*='StudentAssignmentFeedItem__status___'],
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusWrapper'] { background: transparent !important; border: 0 !important; padding: 0 !important; }
 
+html[data-tgc] [class*='StudentAssignmentFeedItem__feedItem'] * { border-left-width: 0 !important; border-right-width: 0 !important; }
+html[data-tgc] [class*='Todos__header'] { padding-top: 16px !important; }
+
 /* Two-letter assessment badges become Classroom's round type icons */
 html[data-tgc] [class*='AssessmentIcon__flex'] > span,
 html[data-tgc] [class*='ConsolidatedDeadlinesWidget__item'] [class*='AssessmentIcon'] > span {
