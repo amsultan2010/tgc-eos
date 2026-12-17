@@ -6,7 +6,7 @@
    ========================================================= */
 html[data-tgc] {
   --tgc-top: 64px;
-  --tgc-dw: 300px;
+  --tgc-dw: 280px;
   --tgc-tabsh: 0px;
   --g-bg: #f8fafd;
   --g-surface: #fff;
@@ -30,7 +30,7 @@ html[data-tgc] {
   color-scheme: light;
 }
 html[data-tgc][data-tgc-accent-default] { --pc: #c2e7ff; --opc: #001d35; }
-html[data-tgc][data-tgc-drawer='mini'] { --tgc-dw: 76px; }
+html[data-tgc][data-tgc-drawer='mini'] { --tgc-dw: 72px; }
 html[data-tgc][data-tgc-tabs] { --tgc-tabsh: 49px; }
 
 html[data-tgc][data-tgc-theme='dark'] {
@@ -262,19 +262,18 @@ html[data-tgc][data-tgc-proxy] .ant-dropdown { opacity: 0 !important; }
   transition: width .2s var(--ease), box-shadow .2s;
 }
 #tgc-drawer:hover { scrollbar-color: var(--g-line) transparent; }
-.tgc-dsec { padding: 0 0 8px; margin-bottom: 8px; border-bottom: 1px solid var(--g-line-soft); }
-.tgc-dsec:last-child { border-bottom: 0; }
+.tgc-dsec { padding: 0 0 4px; margin-bottom: 4px; }
 .tgc-di,
 .tgc-dhead {
   display: flex;
   align-items: center;
   gap: 0;
-  width: calc(100% - 12px);
-  min-height: 48px;
-  margin: 0 0 2px;
-  padding: 0 12px 0 24px;
+  width: calc(100% - 16px);
+  min-height: 44px;
+  margin: 0 8px;
+  padding: 4px 12px 4px 8px;
   border: 0;
-  border-radius: 0 9999px 9999px 0;
+  border-radius: 9999px;
   background: transparent;
   color: var(--g-text);
   text-decoration: none;
@@ -287,7 +286,7 @@ html[data-tgc][data-tgc-proxy] .ant-dropdown { opacity: 0 !important; }
 .tgc-di:hover, .tgc-dhead:hover { background: var(--g-hover); }
 .tgc-di.is-active { background: var(--pc); color: var(--opc); }
 .tgc-di.is-active .tgc-di-icon { color: var(--opc); }
-.tgc-di-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; margin-right: 20px; color: var(--g-text-2); }
+.tgc-di-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; margin-right: 12px; color: var(--g-text-2); }
 .tgc-di-icon svg { width: 24px; height: 24px; fill: currentColor; }
 .tgc-di-label { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; overflow: hidden; text-overflow: ellipsis; }
 .tgc-di-label small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--g-text-2); overflow: hidden; text-overflow: ellipsis; }
@@ -313,8 +312,8 @@ html[data-tgc][data-tgc-proxy] .ant-dropdown { opacity: 0 !important; }
 html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-di-label,
 html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-dchev { opacity: 0; }
 html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-di,
-html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-dhead { width: 56px; margin-left: 10px; padding-left: 12px; border-radius: 9999px; }
-html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:hover { width: 300px; box-shadow: var(--g-e3); border-radius: 0 16px 16px 0; }
+html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-dhead { width: 56px; margin-left: 8px; padding-left: 12px; }
+html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:hover { width: 280px; box-shadow: var(--g-e3); border-radius: 0 16px 16px 0; }
 
 /* =========================================================
    Tabs (course Stream / Classwork / ..., To-do Assigned / Missing / Done)
@@ -379,7 +378,7 @@ html[data-tgc][data-tgc-tabs] #tgc-tabs { display: flex; }
   transition: left .2s var(--ease);
 }
 html[data-tgc][data-tgc-shell][data-tgc-page='home'] #tgc-home { display: block; }
-.tgc-home-inner { padding: 8px 24px 32px 8px; max-width: 1640px; }
+.tgc-home-inner { padding: 8px 24px 32px; }
 .tgc-due {
   display: inline-block;
   min-width: 268px;
@@ -452,8 +451,7 @@ html[data-tgc][data-tgc-theme='dark'] .tgc-row-ic { color: color-mix(in srgb, va
 .tgc-classes { padding: 8px 24px 24px; border-radius: 28px; background: var(--g-surface); }
 .tgc-classes > header { display: flex; align-items: center; height: 48px; margin-bottom: 16px; }
 .tgc-classes h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 400 !important; color: var(--g-text); }
-.tgc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 1500px) { .tgc-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+.tgc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 
 .tgc-card {
   position: relative;
@@ -511,7 +509,7 @@ html[data-tgc][data-tgc-theme='dark'] .tgc-row-ic { color: color-mix(in srgb, va
 .tgc-card-due small { font-size: 12px; line-height: 16px; color: var(--g-text-2); letter-spacing: .1px; }
 .tgc-card-due span { font-size: 14px; line-height: 20px; color: var(--g-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tgc-card-due:hover span { text-decoration: underline; }
-.tgc-card-foot { flex: none; display: flex; justify-content: flex-end; gap: 4px; padding: 0 4px; height: 52px; align-items: center; border-top: 1px solid var(--g-line); }
+.tgc-card-foot { flex: none; display: flex; justify-content: flex-end; gap: 0; padding: 0 4px; height: 52px; align-items: center; border-top: 1px solid var(--g-line); }
 
 html[data-tgc][data-tgc-cards='tint'] .tgc-card-head {
   background: linear-gradient(119deg, color-mix(in srgb, var(--g-surface) 82%, transparent), color-mix(in srgb, var(--g-surface) 60%, transparent) 50%, transparent), var(--c) var(--img) right center / cover no-repeat;
@@ -568,6 +566,11 @@ html[data-tgc][data-tgc-cards='plain'] .tgc-card-head { background: var(--c); }
 #tgc-menu button[role='menuitem']:not(:first-of-type):not(:last-of-type) { border-radius: 4px; }
 #tgc-menu button[role='menuitem']:hover { background: var(--g-c2); }
 #tgc-menu svg { width: 20px; height: 20px; fill: var(--g-text-2); }
+
+#tgc-cmenu { position: fixed; min-width: 200px; padding: 8px 0; border-radius: 4px; background: var(--g-c1); box-shadow: var(--g-e2); z-index: 60; }
+#tgc-cmenu[hidden] { display: none; }
+#tgc-cmenu button { display: block; width: 100%; height: 48px; padding: 0 16px; border: 0; background: transparent; color: var(--g-text); font-size: 14px; text-align: left; cursor: pointer; }
+#tgc-cmenu button:hover { background: var(--g-hover); }
 
 /* =========================================================
    Above-content area: Stream banner, Classwork filter bar
