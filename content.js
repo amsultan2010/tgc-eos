@@ -250,6 +250,7 @@
       <div id="tgc-tabs"></div>
       <main id="tgc-home"></main>
       <div id="tgc-menu" role="menu"></div>
+      <div id="tgc-cmenu" role="menu" hidden></div>
     </div>`);
   const sub = node('<div id="tgc-sub"></div>');
 
@@ -466,6 +467,7 @@
           <div class="tgc-card-foot">
             <button class="tgc-ib" data-act="classwork:${i}" title="Open classwork for &quot;${esc(c.name)}&quot;" aria-label="Classwork">${ic('work')}</button>
             <button class="tgc-ib" data-act="plan:${i}" title="Open course plan for &quot;${esc(c.name)}&quot;" aria-label="Course plan">${ic('folder')}</button>
+            <button class="tgc-ib" data-act="more:${i}" title="More options" aria-label="More options">${ic('more')}</button>
           </div>
         </li>`;
       })
@@ -579,6 +581,16 @@
     if (!el || el.tagName === 'SELECT') return;
     e.preventDefault();
     const a = el.dataset.act;
+    const cm = $('#tgc-cmenu', shell);
+    if (a.startsWith('more:')) {
+      const i = a.split(':')[1];
+      const r = el.getBoundingClientRect();
+      cm.innerHTML = `<button role="menuitem" data-act="class:${i}">Open class</button><button role="menuitem" data-act="classwork:${i}">Classwork</button><button role="menuitem" data-act="plan:${i}">Course plan</button>`;
+      cm.style.cssText = `top:${Math.min(r.bottom, innerHeight - 160)}px;right:${Math.max(8, innerWidth - r.right)}px`;
+      cm.hidden = false;
+      return e.stopPropagation();
+    }
+    cm.hidden = true;
     if (a === 'due') {
       ui.dueOpen = !ui.dueOpen;
       return renderHome();
@@ -596,6 +608,7 @@
     ui.cwOpen = a === 'cwopen' ? !ui.cwOpen : false;
     renderSub();
   });
+  document.addEventListener('click', () => ($('#tgc-cmenu', shell).hidden = true));
   document.addEventListener('click', (e) => {
     if (ui.cwOpen && !e.target.closest('.tgc-field')) {
       ui.cwOpen = false;

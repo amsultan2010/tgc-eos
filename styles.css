@@ -6,7 +6,7 @@
    ========================================================= */
 html[data-tgc] {
   --tgc-top: 64px;
-  --tgc-dw: 300px;
+  --tgc-dw: 280px;
   --tgc-tabsh: 0px;
   --g-bg: #f8fafd;
   --g-surface: #fff;
@@ -30,7 +30,7 @@ html[data-tgc] {
   color-scheme: light;
 }
 html[data-tgc][data-tgc-accent-default] { --pc: #c2e7ff; --opc: #001d35; }
-html[data-tgc][data-tgc-drawer='mini'] { --tgc-dw: 76px; }
+html[data-tgc][data-tgc-drawer='mini'] { --tgc-dw: 72px; }
 html[data-tgc][data-tgc-tabs] { --tgc-tabsh: 49px; }
 
 html[data-tgc][data-tgc-theme='dark'] {
@@ -262,19 +262,18 @@ html[data-tgc][data-tgc-proxy] .ant-dropdown { opacity: 0 !important; }
   transition: width .2s var(--ease), box-shadow .2s;
 }
 #tgc-drawer:hover { scrollbar-color: var(--g-line) transparent; }
-.tgc-dsec { padding: 0 0 8px; margin-bottom: 8px; border-bottom: 1px solid var(--g-line-soft); }
-.tgc-dsec:last-child { border-bottom: 0; }
+.tgc-dsec { padding: 0 0 4px; margin-bottom: 4px; }
 .tgc-di,
 .tgc-dhead {
   display: flex;
   align-items: center;
   gap: 0;
-  width: calc(100% - 12px);
-  min-height: 48px;
-  margin: 0 0 2px;
-  padding: 0 12px 0 24px;
+  width: calc(100% - 16px);
+  min-height: 44px;
+  margin: 0 8px;
+  padding: 4px 12px 4px 8px;
   border: 0;
-  border-radius: 0 9999px 9999px 0;
+  border-radius: 9999px;
   background: transparent;
   color: var(--g-text);
   text-decoration: none;
@@ -287,7 +286,7 @@ html[data-tgc][data-tgc-proxy] .ant-dropdown { opacity: 0 !important; }
 .tgc-di:hover, .tgc-dhead:hover { background: var(--g-hover); }
 .tgc-di.is-active { background: var(--pc); color: var(--opc); }
 .tgc-di.is-active .tgc-di-icon { color: var(--opc); }
-.tgc-di-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; margin-right: 20px; color: var(--g-text-2); }
+.tgc-di-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; margin-right: 12px; color: var(--g-text-2); }
 .tgc-di-icon svg { width: 24px; height: 24px; fill: currentColor; }
 .tgc-di-label { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; overflow: hidden; text-overflow: ellipsis; }
 .tgc-di-label small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--g-text-2); overflow: hidden; text-overflow: ellipsis; }
@@ -313,8 +312,8 @@ html[data-tgc][data-tgc-proxy] .ant-dropdown { opacity: 0 !important; }
 html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-di-label,
 html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-dchev { opacity: 0; }
 html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-di,
-html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-dhead { width: 56px; margin-left: 10px; padding-left: 12px; border-radius: 9999px; }
-html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:hover { width: 300px; box-shadow: var(--g-e3); border-radius: 0 16px 16px 0; }
+html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:not(:hover) .tgc-dhead { width: 56px; margin-left: 8px; padding-left: 12px; }
+html[data-tgc][data-tgc-drawer='mini'] #tgc-drawer:hover { width: 280px; box-shadow: var(--g-e3); border-radius: 0 16px 16px 0; }
 
 /* =========================================================
    Tabs (course Stream / Classwork / ..., To-do Assigned / Missing / Done)
@@ -379,7 +378,7 @@ html[data-tgc][data-tgc-tabs] #tgc-tabs { display: flex; }
   transition: left .2s var(--ease);
 }
 html[data-tgc][data-tgc-shell][data-tgc-page='home'] #tgc-home { display: block; }
-.tgc-home-inner { padding: 8px 24px 32px 8px; max-width: 1640px; }
+.tgc-home-inner { padding: 8px 24px 32px; }
 .tgc-due {
   display: inline-block;
   min-width: 268px;
@@ -452,8 +451,7 @@ html[data-tgc][data-tgc-theme='dark'] .tgc-row-ic { color: color-mix(in srgb, va
 .tgc-classes { padding: 8px 24px 24px; border-radius: 28px; background: var(--g-surface); }
 .tgc-classes > header { display: flex; align-items: center; height: 48px; margin-bottom: 16px; }
 .tgc-classes h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 400 !important; color: var(--g-text); }
-.tgc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 1500px) { .tgc-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+.tgc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 
 .tgc-card {
   position: relative;
@@ -511,7 +509,7 @@ html[data-tgc][data-tgc-theme='dark'] .tgc-row-ic { color: color-mix(in srgb, va
 .tgc-card-due small { font-size: 12px; line-height: 16px; color: var(--g-text-2); letter-spacing: .1px; }
 .tgc-card-due span { font-size: 14px; line-height: 20px; color: var(--g-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tgc-card-due:hover span { text-decoration: underline; }
-.tgc-card-foot { flex: none; display: flex; justify-content: flex-end; gap: 4px; padding: 0 4px; height: 52px; align-items: center; border-top: 1px solid var(--g-line); }
+.tgc-card-foot { flex: none; display: flex; justify-content: flex-end; gap: 0; padding: 0 4px; height: 52px; align-items: center; border-top: 1px solid var(--g-line); }
 
 html[data-tgc][data-tgc-cards='tint'] .tgc-card-head {
   background: linear-gradient(119deg, color-mix(in srgb, var(--g-surface) 82%, transparent), color-mix(in srgb, var(--g-surface) 60%, transparent) 50%, transparent), var(--c) var(--img) right center / cover no-repeat;
@@ -569,32 +567,37 @@ html[data-tgc][data-tgc-cards='plain'] .tgc-card-head { background: var(--c); }
 #tgc-menu button[role='menuitem']:hover { background: var(--g-c2); }
 #tgc-menu svg { width: 20px; height: 20px; fill: var(--g-text-2); }
 
+#tgc-cmenu { position: fixed; min-width: 200px; padding: 8px 0; border-radius: 4px; background: var(--g-c1); box-shadow: var(--g-e2); z-index: 60; }
+#tgc-cmenu[hidden] { display: none; }
+#tgc-cmenu button { display: block; width: 100%; height: 48px; padding: 0 16px; border: 0; background: transparent; color: var(--g-text); font-size: 14px; text-align: left; cursor: pointer; }
+#tgc-cmenu button:hover { background: var(--g-hover); }
+
 /* =========================================================
    Above-content area: Stream banner, Classwork filter bar
    ========================================================= */
 #tgc-sub { position: relative; z-index: 2; }
 .tgc-banner {
   position: relative;
-  max-width: 1000px;
-  height: 240px;
+  max-width: 850px;
+  height: 220px;
   margin: 24px auto 0;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   background: var(--c) var(--img) right center / cover no-repeat;
   color: #fff;
 }
 html[data-tgc][data-tgc-page='course'] #tgc-sub .tgc-banner { width: calc(100% - 48px); }
-.tgc-banner-text { position: absolute; left: 24px; right: 40%; bottom: 20px; }
-.tgc-banner h1 { margin: 0; font-size: 36px; line-height: 44px; font-weight: 400 !important; color: #fff; }
-.tgc-banner p { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 400; opacity: .92; }
+.tgc-banner-text { position: absolute; top: 24px; left: 24px; right: 40%; }
+.tgc-banner h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 400 !important; color: #fff; }
+.tgc-banner p { margin: 2px 0 0; font-size: 20px; line-height: 28px; font-weight: 400; opacity: .92; }
 
-.tgc-stream-row {
-  max-width: 1000px;
-  width: calc(100% - 48px);
-  margin: 24px auto 0;
-}
+/* Stream: Upcoming sits in a 180px left rail, the Toddle feed fills the right column */
+.tgc-stream-row { position: relative; max-width: 850px; width: calc(100% - 48px); height: 0; margin: 0 auto; }
 .tgc-upcoming {
-  width: 220px;
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 180px;
   padding: 16px;
   box-sizing: border-box;
   border: 1px solid var(--g-line);
@@ -602,15 +605,19 @@ html[data-tgc][data-tgc-page='course'] #tgc-sub .tgc-banner { width: calc(100% -
   background: var(--g-surface);
 }
 .tgc-upcoming h2 { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 500 !important; color: var(--g-text); }
-.tgc-upcoming p { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--g-text-2); }
+.tgc-upcoming p { margin: 0 0 16px; font-size: 12px; line-height: 16px; color: var(--g-text-2); }
 .tgc-upcoming .tgc-link { display: block; text-align: right; }
+@media (max-width: 1000px) {
+  .tgc-stream-row { height: auto; margin-top: 16px; }
+  .tgc-upcoming { position: static; width: 100%; }
+}
 .tgc-up-item { display: flex; flex-direction: column; margin-bottom: 12px; text-decoration: none; color: var(--g-text); }
 .tgc-up-item small { font-size: 12px; line-height: 16px; color: var(--g-text-2); }
 .tgc-up-item span { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tgc-up-item:hover span { text-decoration: underline; }
 
-.tgc-cw-bar { display: flex; align-items: center; gap: 16px; max-width: 1000px; margin: 0 auto; padding: 24px 24px 8px; box-sizing: border-box; }
-.tgc-field { position: relative; display: block; width: 335px; max-width: 100%; }
+.tgc-cw-bar { display: flex; align-items: center; gap: 16px; max-width: 898px; margin: 0 auto; padding: 24px 24px 8px; box-sizing: border-box; }
+.tgc-field { position: relative; display: block; width: 306px; max-width: 100%; }
 .tgc-field-label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background: var(--g-surface); color: var(--g-text-2); font-size: 12px; line-height: 16px; }
 .tgc-field-btn {
   width: 100%;
@@ -703,7 +710,7 @@ html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__container'],
 html[data-tgc][data-tgc-shell] [class*='Todos__innerContainer'] { background: var(--g-surface) !important; }
 html[data-tgc][data-tgc-shell] [class*='FeedContainer__container'],
 html[data-tgc][data-tgc-shell] [class*='Todos__feedContainer'] {
-  max-width: 1000px;
+  max-width: 850px;
   margin: 0 auto !important;
   padding: 0 !important;
   box-sizing: border-box;
@@ -717,7 +724,7 @@ html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__feedCardCon'] { backgr
 html[data-tgc] [class*='FeedContainer__feedGroupDateText'],
 html[data-tgc] [class*='FeedList__heading'] {
   margin: 16px 0 0 !important;
-  padding: 16px 8px 12px !important;
+  padding: 16px 20px 12px !important;
   font-size: 22px !important;
   line-height: 28px !important;
   font-weight: 400 !important;
@@ -728,11 +735,11 @@ html[data-tgc] [class*='FeedList__heading'] {
   border-bottom: 1px solid var(--g-line) !important;
 }
 html[data-tgc][data-tgc-shell] [class*='Todos__innerFeedContainer'],
-html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__feedCardCon'] { max-width: 1000px !important; margin: 0 auto !important; padding: 0 24px !important; box-sizing: border-box; }
+html[data-tgc][data-tgc-shell] [class*='StudentClassRoom__feedCardCon'] { max-width: 898px !important; margin: 0 auto !important; padding: 0 24px !important; box-sizing: border-box; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusWrapper'],
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusWrapper'] * { border-left: 0 !important; min-width: 0 !important; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__date'],
-html[data-tgc] [class*='StudentAssignmentFeedItem__textSecondary'] { font-size: 12px !important; line-height: 16px !important; color: var(--g-text-2) !important; text-align: right; }
+html[data-tgc] [class*='StudentAssignmentFeedItem__textSecondary'] { font-size: 14px !important; line-height: 20px !important; color: var(--g-text-2) !important; text-align: right; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__dotContainer'] { color: var(--g-text-2) !important; }
 html[data-tgc] [class*='FeedContainer__feedGroupWrapper'] > :first-child:not([class*='feedGroupCon']),
 html[data-tgc] [class*='FeedList__groupHeader'],
@@ -750,7 +757,7 @@ html[data-tgc] [class*='FeedContainer__groupHeader'] {
 html[data-tgc] [class*='StudentAssignmentFeedItem__feedItem'] {
   min-height: 61px;
   margin: 0 !important;
-  padding: 12px 8px 12px 24px !important;
+  padding: 12px 20px 12px 20px !important;
   border: 0 !important;
   border-bottom: 1px solid var(--g-line) !important;
   border-radius: 0 !important;
@@ -764,7 +771,7 @@ html[data-tgc] [class*='StudentAssignmentFeedItem__infoContainer'] { gap: 16px; 
 html[data-tgc] [class*='StudentAssignmentFeedItem__assessmentName'] { font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; color: var(--g-text) !important; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__subText'] { font-size: 12px !important; color: var(--g-text-2) !important; }
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusLabel'] { display: none !important; }
-html[data-tgc] [class*='StudentAssignmentFeedItem__statusValue'] { font-size: 12px !important; font-weight: 500 !important; letter-spacing: .1px; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='StudentAssignmentFeedItem__statusValue'] { font-size: 14px !important; line-height: 20px !important; font-weight: 400 !important; color: var(--g-text-2) !important; }
 html[data-tgc] [data-tgc-status='Missing'] { color: var(--g-err) !important; }
 html[data-tgc] [data-tgc-status='Turned in'],
 html[data-tgc] [data-tgc-status='Graded'] { color: #146c2e !important; }
@@ -773,6 +780,9 @@ html[data-tgc][data-tgc-theme='dark'] [data-tgc-status='Graded'] { color: #6dd58
 html[data-tgc] [class*='StudentAssignmentFeedItem__status___'],
 html[data-tgc] [class*='StudentAssignmentFeedItem__statusWrapper'] { background: transparent !important; border: 0 !important; padding: 0 !important; }
 
+html[data-tgc] [class*='StudentAssignmentFeedItem__feedItem'] * { border-left-width: 0 !important; border-right-width: 0 !important; }
+html[data-tgc] [class*='Todos__header'] { padding-top: 16px !important; }
+
 /* Two-letter assessment badges become Classroom's round type icons */
 html[data-tgc] [class*='AssessmentIcon__flex'] > span,
 html[data-tgc] [class*='ConsolidatedDeadlinesWidget__item'] [class*='AssessmentIcon'] > span {
@@ -780,7 +790,7 @@ html[data-tgc] [class*='ConsolidatedDeadlinesWidget__item'] [class*='AssessmentI
   width: 36px !important;
   height: 36px !important;
   border-radius: 50% !important;
-  background: var(--c, var(--tgc-course, var(--p))) !important;
+  background: color-mix(in srgb, var(--c, var(--tgc-course, var(--p))) 16%, var(--g-surface)) !important;
   color: transparent !important;
   font-size: 0 !important;
 }
@@ -788,11 +798,13 @@ html[data-tgc] [class*='AssessmentIcon__flex'] > span::after {
   content: '';
   position: absolute;
   inset: 8px;
-  background: #fff;
+  background: var(--c, var(--tgc-course, var(--p)));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM19 19H5V5h14v14zM7 15h7v2H7zm0-4h10v2H7zm0-4h10v2H7z'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM19 19H5V5h14v14zM7 15h7v2H7zm0-4h10v2H7zm0-4h10v2H7z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html[data-tgc][data-tgc-theme='dark'] [class*='AssessmentIcon__flex'] > span::after { background: #062e6f; }
+html[data-tgc][data-tgc-theme='dark'] [class*='AssessmentIcon__flex'] > span::after { background: color-mix(in srgb, var(--c, var(--tgc-course, var(--p))) 45%, #fff); }
+html[data-tgc] [class*='AssessmentIcon__flex'] > span:not(:first-child) { display: none !important; }
+html[data-tgc] [class*='FilterHeader__leftContainer'] > div > div { width: 306px; max-width: 100%; height: 40px; border: 1px solid var(--g-line) !important; border-radius: 4px !important; background: transparent !important; }
 
 /* Search and filter controls → Material outlined fields */
 html[data-tgc] input[type='text'], html[data-tgc] input[type='search'], html[data-tgc] textarea { color: var(--g-text); }
@@ -806,29 +818,57 @@ html[data-tgc] [data-test-id*='markAsDone'],
 html[data-tgc] [data-test-id*='createpost'],
 html[data-tgc] .ant-btn { border-radius: 9999px !important; font-weight: 500 !important; letter-spacing: .1px; }
 
-/* Announcements (Stream): posts as Classroom stream cards */
-html[data-tgc] [class*='AnnouncementItem__container'] {
-  margin: 0 0 12px !important;
-  border: 1px solid var(--g-line) !important;
-  border-radius: 8px !important;
-  background: var(--g-surface) !important;
-  box-shadow: none !important;
-  transition: box-shadow .2s;
+/* Announcements (Stream): right column next to Upcoming */
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='CourseDetails__content'] header {
+  width: calc(100% - 48px);
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 24px 0 0 204px;
+  box-sizing: border-box;
+  border: 0 !important;
+  background: transparent !important;
+  justify-content: flex-start;
 }
-html[data-tgc] [class*='AnnouncementItem__container']:hover { box-shadow: var(--g-e1) !important; }
-html[data-tgc] [class*='AnnouncementFeed__container'] { background: transparent !important; padding: 16px !important; }
-html[data-tgc] [class*='FeedAndPreviewWrapper__feedPanel'] { background: var(--g-surface) !important; }
-html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__mainContent'] { display: none !important; }
-html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__feedPanel'] { width: 100% !important; max-width: none !important; border-right: 0 !important; }
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='CourseDetails__content'] header > * { flex: 1; min-width: 0; }
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='Header__rightContainer'],
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='SearchAnnouncement__searchContainer'] { width: 100%; }
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='SearchAnnouncement__searchContainer'] > div > div {
+  height: 48px;
+  border: 0 !important;
+  border-radius: 9999px;
+  background: var(--g-c1) !important;
+}
+html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='SearchAnnouncement__searchContainer'] input { background: transparent !important; font-size: 14px; }
 html[data-tgc][data-tgc-shell] [class*='Announcements__flexContainer'] {
-  max-width: 1000px;
   width: calc(100% - 48px) !important;
-  margin: 0 auto 24px !important;
-  border: 1px solid var(--g-line) !important;
-  border-radius: 12px !important;
-  overflow: hidden;
+  max-width: 850px;
+  margin: 16px auto 24px !important;
+  padding-left: 204px;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible;
 }
-html[data-tgc][data-tgc-shell] [class*='CourseDetails__content'] > div > header { max-width: 1000px; width: calc(100% - 48px); margin: 0 auto; border: 0 !important; }
+html[data-tgc] [class*='FeedAndPreviewWrapper__feedPanel'] { background: transparent !important; width: 100% !important; max-width: none !important; border: 0 !important; }
+html[data-tgc] [class*='InClassAnnouncementHeader__headerWrapper'] { padding: 0 0 8px !important; border: 0 !important; background: transparent !important; }
+html[data-tgc] [class*='AnnouncementFeed__container'] { background: transparent !important; padding: 0 !important; }
+html[data-tgc] [class*='AnnouncementFeed__innerContainer'],
+html[data-tgc] [class*='AnnouncementFeed__listContainer'] { width: 100% !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box; overflow-x: hidden; }
+html[data-tgc] [class*='AnnouncementFeed__listContainer'] > li { list-style: none; }
+html[data-tgc] [class*='AnnouncementItem__container'] {
+  margin: 0 0 8px !important;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--g-c1) !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  transition: background-color .15s;
+}
+html[data-tgc] [class*='AnnouncementItem__container']:hover { background: var(--g-c2) !important; }
+html[data-tgc][data-tgc-shell]:not([data-tgc-preview])[data-tgc-tab='circulars'] [class*='FeedAndPreviewWrapper__mainContent'] { display: none !important; }
 html[data-tgc][data-tgc-shell][data-tgc-tab='circulars'] [class*='CourseDetails__content'] { height: calc(100vh - var(--tgc-top) - var(--tgc-tabsh)) !important; }
 
 /* Course plan */
@@ -841,35 +881,144 @@ html[data-tgc] [data-test-id^='courseFlow-outlineItem-'] { border-radius: 0 9999
 html[data-tgc] [class*='MyCalendar__filterSideBarContainer'],
 html[data-tgc] [class*='FilterSideBar__container'] { background: var(--g-surface) !important; border-right: 1px solid var(--g-line-soft) !important; }
 
-/* Assignment detail (full-screen Toddle modal) → Classroom assignment view */
-html[data-tgc] [class*='UIModal__fullScreenModalContent'] { background: var(--g-surface) !important; }
-html[data-tgc] [class*='StudentAssignmentV2__container'] { background: var(--g-surface) !important; }
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] { border-bottom: 1px solid var(--p) !important; padding-bottom: 16px !important; }
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h1,
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h2,
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h3,
-html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] h4 { font-size: 32px !important; line-height: 40px !important; color: var(--p) !important; font-weight: 400 !important; }
-html[data-tgc] [class*='StudentAssignmentStatus__container'] {
-  border: 0 !important;
-  box-shadow: none !important;
+/* Assignment detail (Toddle full-screen modal) → Classroom assignment page inside the shell */
+html[data-tgc][data-tgc-shell] .ReactModal__Overlay:has([class*='StudentAssignmentV2__container']) {
+  inset: var(--tgc-top) 0 0 var(--tgc-dw) !important;
+  width: calc(100vw - var(--tgc-dw)) !important;
+  height: calc(100vh - var(--tgc-top)) !important;
+  z-index: 25 !important;
   background: transparent !important;
-  padding: 0 !important;
+  transition: left .2s var(--ease);
 }
-html[data-tgc] [class*='StudentAssignmentV2__responsesContainer'] {
-  align-self: flex-start;
-  padding: 16px !important;
-  border: 1px solid var(--g-line) !important;
-  border-radius: 8px !important;
-  box-shadow: var(--g-e1) !important;
+html[data-tgc][data-tgc-shell] .ReactModal__Content:has([class*='StudentAssignmentV2__container']) {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 16px 0 0 0 !important;
+  box-shadow: none !important;
   background: var(--g-surface) !important;
 }
-html[data-tgc] [class*='StudentAssignmentSubmission__submissionContainer'] { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
-html[data-tgc] [class*='StudentAssignmentSubmission__responseTitle'] { font-size: 22px !important; line-height: 28px !important; font-weight: 400 !important; color: var(--g-text) !important; }
-html[data-tgc] [class*='StudentAssignmentV2__container'] > header { height: 64px; border-bottom: 1px solid var(--g-line) !important; background: var(--g-bg) !important; }
+html[data-tgc] [class*='UIModal__fullScreenModalContent'],
+html[data-tgc] [class*='StudentAssignmentV2__container'] { background: var(--g-surface) !important; }
+html[data-tgc] [class*='StudentAssignmentV2__container'] > header { height: 56px; padding: 0 16px; border: 0 !important; background: transparent !important; }
 html[data-tgc] [class*='StudentAssignmentV2__container'] > header button { border-radius: 9999px !important; }
+html[data-tgc] [class*='UIModal__childrenContainer'],
+html[data-tgc] [class*='UIModal__modalChildren'],
+html[data-tgc] [class*='StudentClassRoomDetails__container'],
+html[data-tgc] [class*='StudentAssignmentV2__container'],
+html[data-tgc] [class*='StudentAssignmentV2__innerContainer'] { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; padding-top: 0 !important; box-sizing: border-box; }
+html[data-tgc] [class*='StudentAssignmentV2__container'] { height: 100% !important; overflow-y: auto; }
+html[data-tgc] [class*='StudentAssignmentV2__bodyContainer'] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 850px) 272px;
+  justify-content: center;
+  align-items: start;
+  gap: 24px;
+  padding: 8px 40px 40px !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+}
+html[data-tgc] [class*='StudentAssignmentV2__instructionsContainer'],
+html[data-tgc] [class*='StudentAssignmentV2__responsesContainer'] { position: static !important; width: auto !important; max-width: none !important; min-width: 0; margin: 0 !important; }
+@media (max-width: 1100px) { html[data-tgc] [class*='StudentAssignmentV2__bodyContainer'] { grid-template-columns: minmax(0, 1fr); } }
+
+html[data-tgc] [class*='StudentAssignmentV2__instructionsContainer'] { padding: 0 !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] { margin: 0 0 16px; padding-top: 0 !important; padding: 0 0 16px !important; border-bottom: 1px solid var(--g-line) !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__innerContainer'] { display: flex; align-items: flex-start; gap: 16px; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] [class*='AssessmentIcon__flex'] > span { width: 40px !important; height: 40px !important; background: var(--pc) !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] [class*='AssessmentIcon__flex'] > span::after { inset: 10px; background: var(--opc); }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__container'] :is(h1, h2, h3, h4) { margin: 0; font-size: 28px !important; line-height: 40px !important; color: var(--g-text) !important; font-weight: 400 !important; }
+html[data-tgc] [class*='StudentAssignmentBasicDetails__basicDetails'] { color: var(--g-text-2); }
+html[data-tgc] [class*='StudentAssignmentStatus__container'] { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; margin: 0 0 16px; }
+html[data-tgc] [class*='StudentAssignmentInstructions__container'] [class*='customRichText'] { font-size: 14px; line-height: 20px; }
+
+/* "Your work" card */
+html[data-tgc] [class*='StudentAssignmentV2__responsesContainer'] {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  background: var(--g-c2) !important;
+  box-sizing: border-box;
+}
+html[data-tgc] [class*='StudentAssignmentResponse__responseContainer'],
+html[data-tgc] [class*='StudentAssignmentResponse__responseItem'] { display: flex; flex-direction: column; gap: 12px; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-tgc] [class*='StudentAssignmentResponse__responseContainer'] { gap: 12px; }
+html[data-tgc] [class*='StudentAssignmentSubmission__submissionContainer'],
+html[data-tgc] [class*='StudentAssignmentSubmission__textResponseContainer'] { display: flex; flex-direction: column; gap: 12px; border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+html[data-tgc] [class*='StudentAssignmentSubmission__responseTitle'] { margin: 0; font-size: 16px !important; line-height: 24px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='StudentAssignmentSubmission__textResponseContainer'] textarea { box-sizing: border-box; width: 100%; min-height: 96px; padding: 12px !important; border: 1px solid var(--g-line) !important; border-radius: 12px; background: var(--g-surface) !important; font-size: 14px; resize: vertical; }
+html[data-tgc] [class*='AddStudentWork__attachmentsWrapper'] { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 !important; padding: 0 !important; }
+html[data-tgc] [class*='AddStudentWork__attachmentsWrapper'] > *, html[data-tgc] [class*='DropzoneComponent__dropzoneContainer'], html[data-tgc] [class*='DropzoneComponent__dropZone'], html[data-tgc] [class*='AttachmentItem__dropdownContainer'] { margin: 0 !important; padding: 0 !important; width: auto; }
+html[data-tgc] [class*='AttachmentItem__container'],
+html[data-tgc] [class*='AttachmentItem__moreOptionContainer'] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--g-line) !important; border-radius: 9999px !important; background: var(--g-surface) !important; color: var(--p); font-size: 14px; font-weight: 500; box-shadow: none !important; }
+html[data-tgc] [class*='AttachmentItem__moreOptionContainer'] { width: 40px; padding: 0; }
+html[data-tgc] [class*='StudentAssignmentResponseFooter__container'] { padding: 0 !important; margin: 0 !important; width: 100%; }
+html[data-tgc] [class*='StudentAssignmentResponseFooter__container'] button { width: 100%; height: 40px; }
 html[data-tgc] [class*='StudentAssignmentV2__container'] input[type='file'] { opacity: 0 !important; }
 html[data-tgc] [data-test-id*='markAsDone'] { background: var(--p) !important; border-color: var(--p) !important; color: #fff !important; }
 html[data-tgc][data-tgc-theme='dark'] [data-test-id*='markAsDone'] { color: #062e6f !important; }
+
+/* ---------- Course plan: Classroom topic list ---------- */
+html[data-tgc] [class*='CoursePlan__contentContainer'],
+html[data-tgc] [class*='CourseFlow__container'] { background: var(--g-surface) !important; }
+html[data-tgc] [class*='TopHeader__container'] { min-height: 56px; padding: 0 24px !important; }
+html[data-tgc] [class*='TopHeader__container'] h6 { font-size: 22px !important; line-height: 28px !important; font-weight: 400 !important; }
+html[data-tgc] [class*='CourseFlow__filterHeaderContainer'], html[data-tgc] [class*='FilterHeader__container'] { padding: 16px 24px 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-tgc] [class*='FilterHeader__searchInputContainer'] > div, html[data-tgc] [class*='FilterHeader__leftContainer'] > div > div { height: 40px; border: 1px solid var(--g-line) !important; border-radius: 4px !important; background: transparent !important; }
+html[data-tgc] [class*='Outline__outlineContainer'] { padding: 8px 0 !important; background: var(--g-surface) !important; border-right: 0 !important; }
+html[data-tgc] [class*='Outline__outlineHeaderContainer'], html[data-tgc] [class*='Outline__titleContainer'] { padding: 8px 24px !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: .1px; text-transform: none !important; color: var(--g-text) !important; }
+html[data-tgc] [data-test-id^='courseFlow-outlineItem-'] { min-height: 40px; margin: 0 8px 0 0 !important; padding: 0 16px 0 24px !important; border-radius: 0 9999px 9999px 0 !important; font-size: 14px; font-weight: 500; }
+html[data-tgc] [data-test-id^='courseFlow-outlineItem-']:hover { background: var(--g-hover) !important; }
+html[data-tgc] [data-test-id^='courseFlow-outlineItem-'][class*='active'], html[data-tgc] [data-test-id^='courseFlow-outlineItem-'][aria-current] { background: var(--pc) !important; color: var(--opc) !important; }
+html[data-tgc] [class*='AccordionItem__accordionContentContainer'] { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--g-line) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; transition: background-color .15s; }
+html[data-tgc] [class*='AccordionItem__accordionContentContainer']:hover { background: var(--g-c1) !important; border-radius: 12px !important; border-bottom-color: transparent !important; }
+html[data-tgc] [class*='AccordionContent__container'] { padding: 8px 16px !important; background: transparent !important; border: 0 !important; }
+html[data-tgc] [class*='AccordionContent__cardLabel'] { font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AccordionContent__subtitle'], html[data-tgc] [class*='NestedAccordionHelpers__truncatedSubtitleText'] { font-size: 12px !important; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='AccordionItem__toggleButton'] { border: 0 !important; background: transparent !important; border-radius: 50% !important; }
+html[data-tgc] [class*='AccordionContent__accordionStatus'] { border-radius: 9999px !important; background: var(--g-c1) !important; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='ResourceImagePlaceHolder__imageContainer'] { border-radius: 50% !important; background: var(--g-c1) !important; }
+/* Flow / Card switch → Material segmented button */
+html[data-tgc] [role='tablist']:not(.tgc-tablist), html[data-tgc] [class*='FilterHeader__studentViewContainer'] [role='group'] { border-radius: 9999px !important; border: 1px solid var(--g-line) !important; padding: 0 !important; overflow: hidden; background: transparent !important; }
+html[data-tgc] [role='tablist']:not(.tgc-tablist) > * { border-radius: 0 !important; height: 40px; padding: 0 16px; font-size: 14px; font-weight: 500; background: transparent !important; color: var(--g-text) !important; }
+html[data-tgc] [role='tablist']:not(.tgc-tablist) > [aria-selected='true'] { background: var(--pc) !important; color: var(--opc) !important; }
+
+/* ---------- Calendar: Google-style toolbar and agenda ---------- */
+html[data-tgc] [class*='MyCalendar__container'] { background: var(--g-surface) !important; }
+html[data-tgc] [class*='MyCalendar__container'] [class*='Header__container'] { min-height: 64px; padding: 0 16px !important; border-bottom: 0 !important; }
+html[data-tgc] [class*='Header__title'] { font-size: 22px !important; line-height: 28px !important; font-weight: 400 !important; }
+html[data-tgc] [class*='MyCalendar__container'] [class*='Header__container'] button { border-radius: 9999px !important; border: 1px solid var(--g-line) !important; background: transparent !important; color: var(--g-text) !important; font-size: 14px; font-weight: 500; box-shadow: none !important; }
+html[data-tgc] [class*='MyCalendar__container'] [class*='Header__container'] button:hover { background: var(--g-hover) !important; }
+html[data-tgc] [class*='Header__dateSwitcherContainer'] button { width: 40px; height: 40px; padding: 0; border: 0 !important; }
+html[data-tgc] [class*='ButtonDropdown__buttonComponent'] { border-radius: 9999px !important; }
+html[data-tgc] [class*='FilterSideBar__container'] { padding: 8px 16px !important; background: var(--g-surface) !important; border-right: 0 !important; }
+html[data-tgc] [class*='FilterSideBar__classSelectorContainer'] > *, html[data-tgc] [class*='FilterSideBar__classSelectorParentV2'] > div { border-radius: 4px !important; border-color: var(--g-line) !important; }
+html[data-tgc] [class*='FilterSideBar__label'] { font-size: 14px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AgendaView__agendaContainer'] { padding: 0 24px 24px; background: transparent !important; }
+html[data-tgc] [class*='AgendaView__agendaItem___'] { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--g-line) !important; border-radius: 0 !important; background: transparent !important; transition: background-color .15s; }
+html[data-tgc] [class*='AgendaView__agendaItem___']:hover { background: var(--g-c1) !important; border-radius: 12px !important; border-bottom-color: transparent !important; }
+html[data-tgc] [class*='AgendaView__agendaItemDate___'] { font-size: 14px !important; font-weight: 500 !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AgendaView__agendaItemEventTime___'], html[data-tgc] [class*='AgendaView__secondaryText'], html[data-tgc] [class*='AgendaView__durationText'] { font-size: 12px !important; color: var(--g-text-2) !important; }
+html[data-tgc] [class*='AgendaView__agendaItemEvent___'] { font-size: 14px !important; color: var(--g-text) !important; }
+html[data-tgc] [class*='AgendaView__todayDot'] { background: var(--p) !important; }
+html[data-tgc] [class*='CalendarBody__container'] { background: transparent !important; }
+html[data-tgc] [class*='CalendarBody__container'] [class*='event'] { border-radius: 8px !important; }
+
+/* ---------- Everything else (profile, notification settings, tables, inputs, tabs) ---------- */
+html[data-tgc] input:not([type]), html[data-tgc] input[type='text'], html[data-tgc] input[type='email'], html[data-tgc] input[type='password'], html[data-tgc] input[type='number'], html[data-tgc] textarea, html[data-tgc] .ant-input, html[data-tgc] .ant-select-selector { border-radius: 4px !important; border-color: var(--g-line) !important; }
+html[data-tgc] input:focus-visible, html[data-tgc] textarea:focus-visible { outline: 2px solid var(--p) !important; outline-offset: -1px; }
+html[data-tgc] button[class*='bg-surface-primary-enabled'][class*='border'], html[data-tgc] button[class*='border-primary'] { border-radius: 9999px !important; }
+html[data-tgc] .ant-switch-checked { background: var(--p) !important; }
+html[data-tgc] .ant-checkbox-checked .ant-checkbox-inner, html[data-tgc] .ant-radio-checked .ant-radio-inner { background-color: var(--p) !important; border-color: var(--p) !important; }
+html[data-tgc] .ant-tabs-ink-bar { background: var(--p) !important; height: 3px !important; border-radius: 3px 3px 0 0; }
+html[data-tgc] .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--p) !important; }
+html[data-tgc] .ant-tooltip-inner { border-radius: 4px; background: #444746; font-size: 12px; }
+html[data-tgc] .ant-table, html[data-tgc] .ant-table-thead > tr > th { background: transparent !important; }
+html[data-tgc] .ant-table-tbody > tr > td { border-bottom: 1px solid var(--g-line) !important; }
+html[data-tgc] .ant-table-tbody > tr:hover > td { background: var(--g-c1) !important; }
+html[data-tgc][data-tgc-page='settings'] #root, html[data-tgc][data-tgc-page='profile'] #root, html[data-tgc][data-tgc-page='announcements'] #root { background: var(--g-surface); }
 
 /* Menus, dialogs and popovers */
 html[data-tgc] .ant-dropdown-menu,
